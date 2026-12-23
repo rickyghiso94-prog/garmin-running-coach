@@ -1,0 +1,52 @@
+# Running Coach: guida al progetto per Claude
+
+Piattaforma personale di running intelligence sui dati Garmin, per un solo atleta.
+Obiettivo attuale: **Maratona di Milano, 4 aprile 2027, in 3:30**. Garmin Coach è il piano attivo: l'app lo affianca.
+
+Da leggere quando serve:
+- `docs/PROJECT_BRIEF.md` (visione)
+- `docs/ARCHITETTURA_E_MVP.md` (decisioni **approvate il 2026-12-23**)
+- `ROADMAP.md` (stato)
+- `docs/research/personal-api-validation.md` (cosa dà davvero l'API Garmin)
+
+## Regole non negoziabili
+- **Mai dati personali nel repository, nei log o in chat.** I dati reali stanno in `%LOCALAPPDATA%\garmin-running-coach\`. Nei test si usano solo dati sintetici, in `backend/tests/fixtures/`.
+- **Segreti solo in Gestione credenziali di Windows**, tramite `keyring` (servizio `garmin-personal-api`, utente `garmin`). Mai in file, in `.env` o nei log.
+- **Ogni numero viene da `analytics/`**: funzioni pure, testate, senza I/O. Nessun LLM produce o modifica numeri.
+- **L'app non chiama LLM.** Il coach è fatto di insight deterministici (`insights/`) più un briefing Markdown (`briefing/`) che l'utente incolla in un Progetto Claude personale. I briefing sono minimizzati: niente GPS, nome, ID o località.
+- **Dati simulati, mancanti o a bassa affidabilità vanno sempre etichettati** nell'interfaccia e nei briefing.
+- **Mai presentare stime come previsioni mediche** (rischio infortuni, diagnosi).
+- **Chiedere approvazione** prima di: modifiche architetturali, nuove dipendenze pesanti, servizi a pagamento, trasferimenti di dati verso l'esterno.
+- **Interfaccia in italiano.** Codice, identificatori e commit in inglese o italiano, ma coerenti dentro ogni file.
+
+## Struttura
+```
+backend/   Python 3.12+ · FastAPI · SQLAlchemy 2 · Alembic · pacchetto src/running_coach
+  providers/  DataProvider (Garmin Personal API, import FIT)
+  ingest/     sync incrementale e archivio dei payload grezzi
+  analytics/  calcoli puri e testati
+  insights/   regole → spiegazioni
+  briefing/   export per Claude
+  api/        endpoint REST
+  db/         modelli e migrazioni
+frontend/  React + TypeScript + Vite (+ ECharts) · PWA · servito da FastAPI dopo la build
+spike/     script esplorativi (non usati dall'app)
+docs/      brief, architettura, ricerche
+```
+
+## Comandi (PowerShell)
+```powershell
+# Backend
+cd backend; .\.venv\Scripts\python.exe -m pytest -q
+cd backend; .\.venv\Scripts\python.exe -m ruff check src tests
+cd backend; .\.venv\Scripts\python.exe -m running_coach.main      # http://127.0.0.1:8765
+
+# Frontend
+cd frontend; npm run dev      # sviluppo con proxy verso /api
+cd frontend; npm run build    # produce frontend/dist, servito dal backend
+```
+
+## Fatti verificati sull'API Garmin (vedi la validazione per i dettagli)
+- Disponibili: attività con running dynamics e potenza, FIT originale completo, workout Garmin Coach associato, HRV, sonno, FC a riposo, Body Battery, stress (al massimo 14 giorni per richiesta), VO2 max.
+- **Non disponibili** (404): Training Readiness, Training Status, Race Predictor, soglia del lattato. Si calcolano in casa.
+- Il token dura 24 h, senza refresh. Limiti di frequenza non pubblicati: sync prudente con backoff.

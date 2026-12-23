@@ -1,0 +1,32 @@
+"""Applicazione FastAPI: espone le API e serve il frontend compilato."""
+
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
+
+from running_coach import __version__
+
+app = FastAPI(title="Running Coach", version=__version__)
+
+
+@app.get("/api/health")
+def health() -> dict[str, str]:
+    return {"status": "ok", "version": __version__}
+
+
+# Il frontend compilato (frontend/dist) viene servito dallo stesso processo: un solo programma da avviare.
+_FRONTEND_DIST = Path(__file__).resolve().parents[3] / "frontend" / "dist"
+if _FRONTEND_DIST.is_dir():
+    app.mount("/", StaticFiles(directory=_FRONTEND_DIST, html=True), name="frontend")
+
+
+def run() -> None:
+    """Avvio locale. Ascolta solo su localhost finché non si decide l'hosting (fase 4)."""
+    import uvicorn
+
+    uvicorn.run("running_coach.main:app", host="127.0.0.1", port=8765, reload=False)
+
+
+if __name__ == "__main__":
+    run()

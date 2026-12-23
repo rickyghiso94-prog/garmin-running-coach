@@ -1,0 +1,40 @@
+# --- Dati personali: MAI nel repository ---
+# I dati reali stanno in %LOCALAPPDATA%\garmin-running-coach, non qui.
+# Questi pattern sono una rete di sicurezza nel caso qualcosa finisca qui per errore.
+*.fit
+*.FIT
+*.zip
+*.db
+*.sqlite
+*.sqlite3
+data/
+spike-data/
+bearer-token-cache.json
+.env
+.env.*
+
+# Eccezione: i dati SINTETICI di test si possono versionare
+!backend/tests/fixtures/**
+
+# --- Python ---
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+
+# --- Node ---
+node_modules/
+frontend/dist/
+
+# --- Editor / OS ---
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+
+# Build TypeScript
+*.tsbuildinfo

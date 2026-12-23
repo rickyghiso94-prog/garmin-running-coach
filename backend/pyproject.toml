@@ -1,0 +1,34 @@
+[project]
+name = "running-coach"
+version = "0.1.0"
+description = "Running intelligence personale basata sui dati Garmin"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "sqlalchemy>=2",
+    "alembic",
+    "keyring",
+    "garmin-connect-personal-api-python",
+    "garmin-fit-sdk",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "httpx2", "ruff"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
