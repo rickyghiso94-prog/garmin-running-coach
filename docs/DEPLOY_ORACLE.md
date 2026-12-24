@@ -1,0 +1,93 @@
+# App sul telefono: server gratuito Oracle Cloud + Tailscale
+
+Scelta dell'utente (2026-12-24): **cloud gratuito UE**. Questa guida porta l'app su una macchina virtuale "Always Free"
+di Oracle Cloud, raggiungibile **solo dai tuoi dispositivi** tramite Tailscale (rete privata, HTTPS), con login.
+
+## Cosa cambia per i tuoi dati (leggilo prima)
+- Dati di salute e chiave Garmin stanno su un server di **terzi** (Oracle), in una regione **UE** scelta da te.
+  Il disco delle VM Oracle è cifrato a riposo; i backup dell'app sono cifrati con la tua passphrase.
+- **Nessuna porta pubblica per l'app**: l'app ascolta solo sul server; da fuori ci arrivi soltanto con Tailscale
+  dai dispositivi collegati al tuo account Tailscale. In più serve la password dell'app.
+- Rischio da conoscere: Oracle può **recuperare le VM gratuite inattive** (uso CPU molto basso per 7 giorni). Per questo
+  il server tiene 7 backup cifrati e ti conviene scaricarne uno ogni tanto (passo 10).
+- Il PC aziendale **non serve**: tutto si fa dal browser (Oracle Cloud Shell) e dal telefono. Non installare Tailscale
+  sul PC aziendale senza l'ok dell'IT.
+
+## 1. Account Oracle Cloud (circa 15 minuti, da fare tu)
+1. Su oracle.com/cloud/free crea l'account "Free Tier". Serve una carta di credito per la verifica: restando su risorse
+   "Always Free" non paghi nulla.
+2. **Home region**: scegli una regione UE (per esempio *Italy Northwest (Milan)* o *Germany Central (Frankfurt)*).
+   Non si cambia più, e le risorse gratuite esistono solo lì.
+
+## 2. Macchina virtuale
+Console Oracle → Compute → Instances → Create instance:
+- Image: **Ubuntu 24.04**.
+- Shape: **VM.Standard.A1.Flex** (Ampere) con 1 OCPU e 6 GB, contrassegnata "Always Free eligible".
+  Se risponde "out of capacity", riprova più tardi oppure usa **VM.Standard.E2.1.Micro** (anch'essa gratuita, più lenta).
+- SSH keys: "Generate a key pair for me" e scarica la chiave privata sul **telefono o PC personale**; oppure, più
+  semplice, usa **Cloud Shell** (icona `>_` in alto nella console) che si collega da browser.
+
+## 3. Prima configurazione (da Cloud Shell o SSH)
+```bash
+ssh ubuntu@IP_PUBBLICO_DELLA_VM
+sudo apt-get update && sudo apt-get install -y docker.io docker-compose-v2 git
+sudo usermod -aG docker ubuntu && newgrp docker
+curl -fsSL https://tailscale.com/install.sh | sh
+sudo tailscale up --ssh          # apri il link che stampa e accedi con il tuo account Tailscale
+```
+Nel pannello di Tailscale (login.tailscale.com → DNS) attiva **MagicDNS** e **HTTPS Certificates**.
+
+## 4. Codice (repository privato, accesso in sola lettura)
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/github_deploy -N ""
+cat ~/.ssh/github_deploy.pub     # GitHub → repo → Settings → Deploy keys → Add (senza "write access")
+printf 'Host github.com\n  IdentityFile ~/.ssh/github_deploy\n' >> ~/.ssh/config
+git clone git@github.com:rickyghiso94-prog/garmin-running-coach.git ~/running-coach
+cd ~/running-coach
+```
+
+## 5. Segreti (file leggibili solo dal servizio; non finiscono nella cronologia della shell)
+```bash
+mkdir -p secrets data && chmod 700 secrets
+read -rs -p "Chiave Garmin Personal API: " K && printf '%s' "$K" > secrets/garmin_api_key && unset K; echo
+read -rs -p "Passphrase dei backup: " P && printf '%s' "$P" > secrets/backup_passphrase && unset P; echo
+chmod 600 secrets/* && sudo chown -R 1000:1000 secrets data
+```
+Usa la **stessa passphrase** del PC: così i backup del PC e del server si aprono con la stessa chiave.
+
+## 6. Avvio e password dell'app
+```bash
+docker compose up -d --build
+docker compose exec app python -m running_coach auth set-password   # almeno 12 caratteri
+```
+
+## 7. Dati: prima sincronizzazione direttamente da Garmin (consigliata)
+Il server scarica tutto da Garmin: nessun dato passa dal PC.
+```bash
+docker compose exec app python -m running_coach sync --since 2025-01-01
+```
+Poi, dall'app, rimetti le zone FC personalizzate in Impostazioni (se le avevi salvate).
+Da quel momento ci pensa il servizio `scheduler`: sync e backup cifrato ogni giorno alle 9:00.
+
+*Alternativa:* ripristinare un backup `.rcbak` del PC (`backup restore`) conserva anche le impostazioni, ma richiede
+di copiare un file dal PC al server: non necessario.
+
+## 8. Accesso HTTPS privato
+```bash
+sudo tailscale serve --bg 8765
+tailscale serve status            # mostra l'indirizzo https://NOME.TAILNET.ts.net
+```
+
+## 9. Sul telefono
+1. Installa l'app **Tailscale** e accedi con lo stesso account.
+2. Apri l'indirizzo `https://NOME.TAILNET.ts.net` (Safari su iPhone, Chrome su Android) ed entra con la password.
+3. Condividi → **Aggiungi alla schermata Home**: l'app si apre a tutto schermo come un'app installata.
+
+## 10. Manutenzione
+- Aggiornare: `cd ~/running-coach && git pull && docker compose up -d --build`
+- Registro della sync giornaliera: `tail -n 30 data/logs/daily.log` (solo conteggi, nessun valore di salute)
+- Backup: `ls data/backups`. Ogni tanto scaricane uno sul telefono o su un disco personale.
+- Chiudere SSH pubblico: quando `tailscale ssh ubuntu@NOME` funziona, togli la regola di ingresso della porta 22
+  nella Security List della VCN.
+- Sul PC, quando il server funziona, puoi togliere la sync delle 9:
+  `python -m running_coach schedule remove` (altrimenti restano due copie indipendenti).

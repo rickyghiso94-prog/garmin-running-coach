@@ -1,4 +1,4 @@
-﻿# Roadmap e stato
+# Roadmap e stato
 
 Legenda: ✅ fatto · 🔄 in corso · ⏳ da fare · 🔵 dopo Milano
 
@@ -45,14 +45,17 @@ Legenda: ✅ fatto · 🔄 in corso · ⏳ da fare · 🔵 dopo Milano
 - ✅ Briefing settimanale per il Claude Project + sezione dedicata nelle istruzioni
 - ⏳ Trend delle dinamiche per fascia di ritmo (oggi: solo corse facili)
 
-## Fase 3 · Verso Milano (metà febbraio) ⏳
-- Race Predictor (Riegel, VDOT, Tanda, confronto con il VO2 max): intervallo rispetto al target 3:30
-- Training Override con valutazione deterministica e briefing
-- Diario soggettivo (dolori, readiness, malattia)
+## Fase 3 · Verso Milano ✅ (2026-12-24)
+- ✅ Race Predictor: VDOT dalle migliori prestazioni dentro le corse, VO2 max Garmin come VDOT, Tanda (volume e passo, 8 settimane); intervallo, accordo tra metodi, confronto con 3:30, andamento su 12 settimane, avvisi su lungo e volume
+- ✅ Training Override: valutazione deterministica (segnali di recupero, diario, raccomandazione Garmin inserita a mano), alternativa a step pronta per Garmin Connect, scelta ed esito registrati, briefing "seconda opinione"
+- ✅ Diario soggettivo (energia, sonno percepito, indolenzimento, dolore e zona, malattia, note) dentro valutazione e briefing settimanale
+- Decisione: la Personal API è di sola lettura e i workout di Garmin Coach non si modificano. L'alternativa si inserisce a mano in Connect (via Bluetooth) o con gli Intervalli dell'orologio; niente librerie non ufficiali
 
-## Fase 4 · Web e telefono (febbraio-marzo) ⏳
-- Decidere l'hosting: dispositivo di casa oppure cloud gratuito/UE, con Tailscale o Cloudflare Tunnel + Access
-- PWA installabile (icone, service worker), login
-
+## Fase 4 · Web e telefono 🔄
+- ✅ Hosting scelto: Oracle Cloud Always Free (UE) + Tailscale (nessuna porta pubblica), guida in `docs/DEPLOY_ORACLE.md`
+- ✅ PWA installabile (manifest, icone, service worker che non mette in cache i dati), navigazione da telefono
+- ✅ Login a utente singolo (scrypt, cookie firmato, blocco dopo 5 errori), segreti da file sul server, Docker + pianificatore
+- ⏳ Attivazione del server: la fa l'utente seguendo la guida (account Oracle, VM, Tailscale)
+- ⏳ Copia periodica dei backup del server fuori dal server (per esempio Object Storage gratuito)
 ## Dopo Milano 🔵
 - Planner adattivo, Workout Builder con export FIT via USB, multisport avanzato, DFA-α1, meteo, LLM integrato (opzionale)

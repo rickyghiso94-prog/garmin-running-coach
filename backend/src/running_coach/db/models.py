@@ -1,4 +1,4 @@
-﻿"""Modello dati (SQLAlchemy 2). Vedi docs/ARCHITETTURA_E_MVP.md §4.
+"""Modello dati (SQLAlchemy 2). Vedi docs/ARCHITETTURA_E_MVP.md §4.
 
 Principi:
 - il dato grezzo del provider resta sempre in `raw_payload`: tutto il resto si può ricalcolare;
@@ -11,7 +11,19 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import JSON, Date, DateTime, Float, ForeignKey, Integer, LargeBinary, String, Text, UniqueConstraint
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    LargeBinary,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -208,3 +220,35 @@ class DailyWellness(Base):
     respiration_avg: Mapped[float | None] = mapped_column(Float)
     vo2max: Mapped[float | None] = mapped_column(Float)
     updated_at: Mapped[datetime] = mapped_column(DateTime)
+
+
+class DiaryEntry(Base):
+    """Diario soggettivo di un giorno: lo compila l'atleta (fase 3)."""
+
+    __tablename__ = "diary_entry"
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    energy: Mapped[int | None] = mapped_column(Integer)  # 1 (a terra) … 5 (ottima)
+    soreness: Mapped[int | None] = mapped_column(Integer)  # indolenzimento muscolare 0…10
+    pain_level: Mapped[int | None] = mapped_column(Integer)  # dolore localizzato 0…10
+    pain_area: Mapped[str | None] = mapped_column(String(80))
+    illness: Mapped[bool | None] = mapped_column(Boolean)  # sintomi di malattia (febbre, raffreddore…)
+    motivation: Mapped[int | None] = mapped_column(Integer)  # 1…5
+    sleep_quality: Mapped[int | None] = mapped_column(Integer)  # percepita, 1…5
+    notes: Mapped[str | None] = mapped_column(Text)
+    updated_at: Mapped[datetime] = mapped_column(DateTime)
+
+
+class OverrideDecision(Base):
+    """Valutazione di una seduta pianificata (Training Override) e scelta finale dell'atleta."""
+
+    __tablename__ = "override_decision"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    day: Mapped[date] = mapped_column(Date, index=True)
+    planned: Mapped[dict[str, Any]] = mapped_column(JSON)  # tipo, durata, ripetute… come inseriti
+    garmin: Mapped[dict[str, Any] | None] = mapped_column(JSON)  # raccomandazione Garmin inserita a mano
+    evaluation: Mapped[dict[str, Any]] = mapped_column(JSON)  # decisione, motivi, alternativa, algo_version
+    choice: Mapped[str | None] = mapped_column(String(20))  # planned, alternative, rest
+    outcome_notes: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime)

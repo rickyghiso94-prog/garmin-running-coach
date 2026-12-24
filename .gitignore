@@ -38,3 +38,7 @@ desktop.ini
 
 # Build TypeScript
 *.tsbuildinfo
+
+# --- Server (fase 4): segreti e backup mai nel repository ---
+secrets/
+*.rcbak

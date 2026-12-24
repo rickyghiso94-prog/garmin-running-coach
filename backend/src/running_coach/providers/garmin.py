@@ -13,7 +13,6 @@ from collections.abc import Callable
 from datetime import date
 from typing import Any
 
-import keyring
 from garmin_personal_api import GarminPersonalApiClient, PersonalApiAuthenticator
 
 from running_coach import config
@@ -40,11 +39,12 @@ class GarminPersonalApiProvider:
     # ---- connessione ----
     def _connect(self) -> GarminPersonalApiClient:
         if self._client is None:
-            api_key = keyring.get_password(config.KEYRING_SERVICE, config.KEYRING_USER)
+            api_key = config.secret(config.KEYRING_SERVICE, config.KEYRING_USER, "garmin_api_key")
             if not api_key:
                 raise MissingApiKeyError(
                     "Chiave Garmin non trovata in Gestione credenziali "
-                    f"(indirizzo '{config.KEYRING_SERVICE}', utente '{config.KEYRING_USER}')."
+                    f"(indirizzo '{config.KEYRING_SERVICE}', utente '{config.KEYRING_USER}') "
+                    "né nel file garmin_api_key della cartella dei segreti."
                 )
             cache = config.data_dir().parent / "bearer-token-cache.json"
             with PersonalApiAuthenticator(bearer_token_cache_file=cache) as auth:

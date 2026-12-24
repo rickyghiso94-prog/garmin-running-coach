@@ -40,8 +40,39 @@ def _cmd_serve(args: argparse.Namespace) -> int:
     from running_coach.db.session import upgrade
     from running_coach.main import run
 
+    if args.host not in ("127.0.0.1", "localhost", "::1") and not config.require_login():
+        print("Per ascoltare fuori da localhost serve il login: imposta RUNNING_COACH_REQUIRE_LOGIN=1 "
+              "e una password con `running_coach auth set-password`.")
+        return 1
     upgrade()
-    run(port=args.port)
+    run(port=args.port, host=args.host)
+    return 0
+
+
+def _cmd_auth(args: argparse.Namespace) -> int:
+    """Password dell'app online. Si digita nel terminale del server: non passa mai dal web né dalla chat."""
+    import getpass
+
+    from running_coach import auth
+    from running_coach.db.session import session_factory, upgrade
+
+    upgrade()
+    with session_factory()() as s:
+        if args.action == "status":
+            rec = auth.record(s)
+            print("Password impostata." if rec else "Password NON impostata.")
+            print("Login obbligatorio: " + ("sì" if config.require_login() else "no (RUNNING_COACH_REQUIRE_LOGIN)"))
+            return 0
+        first = getpass.getpass("Nuova password (almeno 12 caratteri): ")
+        if first != getpass.getpass("Ripetila: "):
+            print("Le password non coincidono.")
+            return 1
+        try:
+            auth.set_password(s, first)
+        except ValueError as e:
+            print(e)
+            return 1
+    print("Password impostata. Tutte le sessioni aperte sono state chiuse.")
     return 0
 
 
@@ -84,7 +115,12 @@ def main(argv: list[str] | None = None) -> int:
     p_sync.set_defaults(func=_cmd_sync)
     p_serve = sub.add_parser("serve", help="Avvia l'app su http://127.0.0.1:8765")
     p_serve.add_argument("--port", type=int, default=8765)
+    p_serve.add_argument("--host", default="127.0.0.1",
+                         help="Interfaccia di ascolto (fuori da localhost: login obbligatorio)")
     p_serve.set_defaults(func=_cmd_serve)
+    p_auth = sub.add_parser("auth", help="Password dell'app online")
+    p_auth.add_argument("action", choices=["set-password", "status"])
+    p_auth.set_defaults(func=_cmd_auth)
     from running_coach import cli_ops
 
     cli_ops.register(sub)

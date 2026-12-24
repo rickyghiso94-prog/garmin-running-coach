@@ -1,5 +1,5 @@
-﻿import { useEffect, useState, type ReactNode } from "react";
-import { api, type Status, type SyncState } from "./api";
+import { useEffect, useState, type ReactNode } from "react";
+import { AUTH_EVENT, api, type Status, type SyncState } from "./api";
 import {
   IconChart, IconChat, IconDashboard, IconRefresh, IconFlag, IconGear, IconHeart, IconList, IconRun, IconSwap,
 } from "./components/Icons";
@@ -7,23 +7,28 @@ import { Activities } from "./pages/Activities";
 import { ActivityDetail } from "./pages/ActivityDetail";
 import { Coach } from "./pages/Coach";
 import { Dashboard } from "./pages/Dashboard";
+import { Override } from "./pages/Override";
 import { PerformancePage } from "./pages/PerformancePage";
+import { RacePredictor } from "./pages/RacePredictor";
 import { Recovery } from "./pages/Recovery";
 import { Settings } from "./pages/Settings";
 import { duration } from "./format";
+import { Login } from "./pages/Login";
 
 // Sezioni del brief. `phase` indica in quale fase della roadmap diventano disponibili.
-const SECTIONS: { id: string; label: string; phase: number; icon: ReactNode }[] = [
-  { id: "dashboard", label: "Dashboard", phase: 2, icon: <IconDashboard /> },
-  { id: "attivita", label: "Attività", phase: 1, icon: <IconList /> },
-  { id: "performance", label: "Performance", phase: 2, icon: <IconChart /> },
-  { id: "recupero", label: "Recupero", phase: 2, icon: <IconHeart /> },
-  { id: "coach", label: "Coach", phase: 1, icon: <IconChat /> },
-  { id: "override", label: "Training Override", phase: 3, icon: <IconSwap /> },
-  { id: "previsioni", label: "Race Predictor", phase: 3, icon: <IconFlag /> },
-  { id: "impostazioni", label: "Impostazioni", phase: 1, icon: <IconGear /> },
+const SECTIONS: { id: string; label: string; short: string; phase: number; icon: ReactNode }[] = [
+  { id: "dashboard", label: "Dashboard", short: "Home", phase: 2, icon: <IconDashboard /> },
+  { id: "attivita", label: "Attività", short: "Attività", phase: 1, icon: <IconList /> },
+  { id: "performance", label: "Performance", short: "Performance", phase: 2, icon: <IconChart /> },
+  { id: "recupero", label: "Recupero", short: "Recupero", phase: 2, icon: <IconHeart /> },
+  { id: "coach", label: "Coach", short: "Coach", phase: 1, icon: <IconChat /> },
+  { id: "override", label: "Training Override", short: "Oggi", phase: 3, icon: <IconSwap /> },
+  { id: "previsioni", label: "Race Predictor", short: "Previsione", phase: 3, icon: <IconFlag /> },
+  { id: "impostazioni", label: "Impostazioni", short: "Impostazioni", phase: 1, icon: <IconGear /> },
 ];
-const AVAILABLE = new Set(["dashboard", "attivita", "performance", "recupero", "coach", "impostazioni"]);
+const AVAILABLE = new Set(SECTIONS.map((s) => s.id));
+// Barra in basso sul telefono: le 4 sezioni d'uso quotidiano più "Altro".
+const TABS = ["dashboard", "override", "attivita", "recupero"];
 
 type Route = { section: string; id?: number };
 
@@ -63,14 +68,30 @@ export default function App() {
 
   const [refresh, setRefresh] = useState(0);
   const [sync, setSync] = useState<SyncState | null>(null);
+  const [more, setMore] = useState(false);
+  // null = non ancora verificato; true = serve il login (app online); false = accesso consentito.
+  const [needLogin, setNeedLogin] = useState<boolean | null>(null);
+  const [loginRequired, setLoginRequired] = useState(false);
 
   useEffect(() => {
-    api.status().then((s) => { setStatus(s); setStatusError(false); }).catch(() => setStatusError(true));
-  }, [refresh]);
-
-  useEffect(() => {
-    api.syncState().then(setSync).catch(() => undefined);
+    api.authState().then((a) => { setLoginRequired(a.required); setNeedLogin(a.required && !a.authenticated); })
+      .catch(() => setNeedLogin(false));
+    const onAuth = () => setNeedLogin(true);
+    window.addEventListener(AUTH_EVENT, onAuth);
+    return () => window.removeEventListener(AUTH_EVENT, onAuth);
   }, []);
+
+  useEffect(() => {
+    if (needLogin !== false) return;
+    api.status().then((s) => { setStatus(s); setStatusError(false); }).catch(() => setStatusError(true));
+  }, [refresh, needLogin]);
+
+  useEffect(() => {
+    if (needLogin !== false) return;
+    api.syncState().then(setSync).catch(() => undefined);
+  }, [needLogin]);
+
+  useEffect(() => setMore(false), [route]);
 
   // Durante una sincronizzazione interroga lo stato ogni 1,5 s; alla fine ricarica i dati della pagina.
   useEffect(() => {
@@ -94,6 +115,10 @@ export default function App() {
   let content;
   if (section.id === "dashboard") {
     content = <Dashboard onOpen={(id) => go(`#/attivita/${id}`)} />;
+  } else if (section.id === "override") {
+    content = <Override />;
+  } else if (section.id === "previsioni") {
+    content = <RacePredictor />;
   } else if (section.id === "recupero") {
     content = <Recovery />;
   } else if (section.id === "performance") {
@@ -116,8 +141,47 @@ export default function App() {
     );
   }
 
+  if (needLogin === null) return <div className="boot" />;
+  if (needLogin) return <Login onDone={() => { setNeedLogin(false); setRefresh((n) => n + 1); }} />;
+
+  const lastSync = statusError ? "Backend non raggiungibile" : status?.last_sync
+    ? `ultima: ${new Date(status.last_sync).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`
+    : "mai sincronizzato";
+  const logout = () => api.logout().finally(() => setNeedLogin(true));
+
   return (
     <div className="layout">
+      <header className="topbar">
+        <span className="brand-mark"><IconRun size={16} /></span>
+        <strong>{section.label}</strong>
+        <button className={`icon-btn ${sync?.running ? "spinning" : ""}`} onClick={startSync} disabled={sync?.running}
+          aria-label="Sincronizza ora" title={lastSync}>
+          <IconRefresh />
+        </button>
+      </header>
+      <nav className="tabbar" aria-label="Sezioni principali">
+        {TABS.map((id) => SECTIONS.find((s) => s.id === id)!).map((s) => (
+          <button key={s.id} className={s.id === section.id && !more ? "tab active" : "tab"} onClick={() => go(`#/${s.id}`)}>
+            {s.icon}<span>{s.short}</span>
+          </button>
+        ))}
+        <button className={more || !TABS.includes(section.id) ? "tab active" : "tab"} onClick={() => setMore((m) => !m)}>
+          <IconList /><span>Altro</span>
+        </button>
+      </nav>
+      {more && (
+        <div className="sheet" onClick={() => setMore(false)}>
+          <div className="sheet-body" onClick={(e) => e.stopPropagation()}>
+            {SECTIONS.filter((s) => !TABS.includes(s.id)).map((s) => (
+              <button key={s.id} className="nav-item" onClick={() => go(`#/${s.id}`)}>{s.icon}<span>{s.label}</span></button>
+            ))}
+            <div className="sheet-foot muted small">
+              Sync {lastSync}
+              {loginRequired && <button className="btn" onClick={logout}>Esci</button>}
+            </div>
+          </div>
+        </div>
+      )}
       <nav className="nav">
         <div className="brand">
           <span className="brand-mark"><IconRun size={18} /></span>
@@ -137,11 +201,7 @@ export default function App() {
             <IconRefresh />
             <span>
               <strong>{sync?.running ? "Sincronizzo…" : "Sincronizza ora"}</strong>
-              <em>
-                {statusError ? "Backend non raggiungibile" : status?.last_sync
-                  ? `ultima: ${new Date(status.last_sync).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`
-                  : "mai sincronizzato"}
-              </em>
+              <em>{lastSync}</em>
             </span>
           </button>
           {sync?.error && !sync.running && <div className="sync-msg error small">{sync.error}</div>}
@@ -151,6 +211,7 @@ export default function App() {
               {sync.result.errors > 0 ? ` · ${sync.result.errors} errori` : ""}
             </div>
           )}
+          {loginRequired && <button className="link-btn small" onClick={logout}>Esci</button>}
         </div>
       </nav>
       <main className="content">

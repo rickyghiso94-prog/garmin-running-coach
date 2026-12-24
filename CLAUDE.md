@@ -11,7 +11,8 @@ Da leggere quando serve:
 
 ## Regole non negoziabili
 - **Mai dati personali nel repository, nei log o in chat.** I dati reali stanno in `%LOCALAPPDATA%\garmin-running-coach\`. Nei test si usano solo dati sintetici, in `backend/tests/fixtures/`.
-- **Segreti solo in Gestione credenziali di Windows**, tramite `keyring` (servizio `garmin-personal-api`, utente `garmin`). Mai in file, in `.env` o nei log.
+- **Segreti solo in Gestione credenziali di Windows**, tramite `keyring` (servizio `garmin-personal-api`, utente `garmin`). Sul server: file in `RUNNING_COACH_SECRETS_DIR` (permessi 600). Mai in `.env`, variabili d'ambiente, immagini Docker o log.
+- **Nessuna scrittura su Garmin**: la Personal API è di sola lettura; niente librerie non ufficiali.
 - **Ogni numero viene da `analytics/`**: funzioni pure, testate, senza I/O. Nessun LLM produce o modifica numeri.
 - **L'app non chiama LLM.** Il coach è fatto di insight deterministici (`insights/`) più un briefing Markdown (`briefing/`) che l'utente incolla in un Progetto Claude personale. I briefing sono minimizzati: niente GPS, nome, ID o località.
 - **Dati simulati, mancanti o a bassa affidabilità vanno sempre etichettati** nell'interfaccia e nei briefing.
@@ -45,6 +46,7 @@ cd backend; .\.venv\Scripts\python.exe -m running_coach sync      # attività + 
 cd backend; .\.venv\Scripts\python.exe -m running_coach daily     # sync + backup cifrato (usato dall'attività pianificata delle 9:00)
 cd backend; .\.venv\Scripts\python.exe -m running_coach backup run|verify|restore   # backup init lo lancia SOLO l'utente
 cd backend; .\.venv\Scripts\python.exe -m running_coach schedule status
+# Server (fase 4): Docker, vedi docs/DEPLOY_ORACLE.md. Login con RUNNING_COACH_REQUIRE_LOGIN=1; password solo con `running_coach auth set-password` (la digita l'utente)
 
 # Frontend
 cd frontend; npm run dev      # sviluppo con proxy verso /api

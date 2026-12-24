@@ -1,0 +1,19 @@
+# Avvio sul server: docker compose up -d --build
+# - app: l'interfaccia web, raggiungibile SOLO da 127.0.0.1 del server; da fuori ci si arriva con Tailscale (HTTPS).
+# - scheduler: sync con Garmin e backup cifrato ogni giorno alle 9:00 (ora italiana).
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8765:8765"
+    volumes:
+      - ./data:/data
+      - ./secrets:/run/secrets:ro
+  scheduler:
+    build: .
+    restart: unless-stopped
+    command: ["python", "-m", "running_coach", "daemon", "--time", "09:00"]
+    volumes:
+      - ./data:/data
+      - ./secrets:/run/secrets:ro

@@ -5,6 +5,8 @@ from __future__ import annotations
 import argparse
 import getpass
 import logging
+import time
+from datetime import datetime, timedelta
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
@@ -16,7 +18,7 @@ log = logging.getLogger("running_coach.daily")
 
 
 def _stored_passphrase() -> str | None:
-    return keyring.get_password(config.BACKUP_KEYRING_SERVICE, config.BACKUP_KEYRING_USER)
+    return config.secret(config.BACKUP_KEYRING_SERVICE, config.BACKUP_KEYRING_USER, "backup_passphrase")
 
 
 def _passphrase_or_prompt() -> str:
@@ -116,6 +118,23 @@ def cmd_daily(_args: argparse.Namespace) -> int:
     return code
 
 
+def seconds_until(hhmm: str, now: datetime) -> float:
+    h, m = (int(x) for x in hhmm.split(":"))
+    nxt = now.replace(hour=h, minute=m, second=0, microsecond=0)
+    if nxt <= now:
+        nxt += timedelta(days=1)
+    return (nxt - now).total_seconds()
+
+
+def cmd_daemon(args: argparse.Namespace) -> int:
+    """Sul server (Docker): esegue `daily` ogni giorno all'orario indicato, nel fuso del container (TZ)."""
+    _daily_logging()
+    log.info("pianificatore avviato: ogni giorno alle %s", args.time)
+    while True:
+        time.sleep(seconds_until(args.time, datetime.now()))
+        cmd_daily(args)
+
+
 def cmd_schedule(args: argparse.Namespace) -> int:
     from running_coach import scheduler
 
@@ -150,6 +169,10 @@ def register(sub: argparse._SubParsersAction) -> None:  # noqa: SLF001
 
     p = sub.add_parser("daily", help="Sync + backup (usato dall'attività pianificata)")
     p.set_defaults(func=cmd_daily)
+
+    p = sub.add_parser("daemon", help="Sul server: sync + backup ogni giorno all'orario indicato")
+    p.add_argument("--time", default="09:00")
+    p.set_defaults(func=cmd_daemon)
 
     p = sub.add_parser("schedule", help="Attività pianificata di Windows")
     p.add_argument("action", choices=["install", "remove", "status"])

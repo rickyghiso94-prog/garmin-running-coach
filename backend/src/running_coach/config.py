@@ -28,6 +28,37 @@ BACKUP_KEYRING_SERVICE = "garmin-running-coach-backup"
 BACKUP_KEYRING_USER = "backup"
 
 
+def secret(service: str, user: str, file_name: str) -> str | None:
+    """Legge un segreto: prima da Gestione credenziali (PC), poi da un file in RUNNING_COACH_SECRETS_DIR (server).
+
+    Sul server (Docker) i segreti sono file leggibili solo dal servizio, montati in /run/secrets; mai variabili
+    d'ambiente, che finiscono facilmente nei log e in `docker inspect`.
+    """
+    try:
+        import keyring
+        from keyring.errors import KeyringError
+
+        try:
+            value = keyring.get_password(service, user)
+        except KeyringError:
+            value = None
+    except ImportError:  # pragma: no cover
+        value = None
+    if value:
+        return value
+    folder = os.environ.get("RUNNING_COACH_SECRETS_DIR")
+    if folder:
+        path = Path(folder) / file_name
+        if path.is_file():
+            return path.read_text(encoding="utf-8").strip() or None
+    return None
+
+
+def require_login() -> bool:
+    """Login obbligatorio quando l'app è raggiungibile da altri dispositivi (server della fase 4)."""
+    return os.environ.get("RUNNING_COACH_REQUIRE_LOGIN", "").lower() in ("1", "true", "yes")
+
+
 def backup_dir() -> Path:
     """Destinazione dei backup CIFRATI: OneDrive (scelta dell'utente, 2026-12-24).
 

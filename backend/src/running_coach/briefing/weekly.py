@@ -12,8 +12,9 @@ from sqlalchemy.orm import Session
 
 from running_coach import performance_service as ps
 from running_coach import settings_store, zones_service
+from running_coach.analytics.override import TYPE_LABELS
 from running_coach.briefing.run import NA, _hms, _pace, _v
-from running_coach.db.models import DailyWellness
+from running_coach.db.models import DailyWellness, DiaryEntry, OverrideDecision
 from running_coach.insights.labels import SPORT_LABELS, rpe_from_raw, te_label
 
 DAYS_IT = ["lun", "mar", "mer", "gio", "ven", "sab", "dom"]
@@ -158,6 +159,30 @@ def build_weekly_briefing(session: Session, today: date) -> str:
             f"{_v(w.sleep_need_s / 3600 if w.sleep_need_s else None, '', 1)} | {_v(w.sleep_score)} | "
             f"{_v(w.body_battery_max)} | {_v(w.stress_avg)} |")
     lines.append("")
+
+    # Diario e decisioni di override (solo se compilati)
+    diary = {e.day: e for e in session.query(DiaryEntry).filter(DiaryEntry.day >= start, DiaryEntry.day <= today)}
+    if diary:
+        lines.append("## Diario (come mi sentivo)")
+        lines.append("| Giorno | Energia /5 | Indolenzimento /10 | Dolore /10 | Zona | Malattia | Note |")
+        lines.append("|---|---|---|---|---|---|---|")
+        for d in sorted(diary):
+            e = diary[d]
+            lines.append(f"| {_day(d)} | {_v(e.energy)} | {_v(e.soreness)} | {_v(e.pain_level)} | "
+                         f"{e.pain_area or '—'} | "
+                         f"{'sì' if e.illness else 'no'} | {(e.notes or '—').replace('|', '/')[:200]} |")
+        lines.append("")
+    decisions = session.query(OverrideDecision).filter(OverrideDecision.day >= start,
+                                                       OverrideDecision.day <= today).all()
+    if decisions:
+        lines.append("## Decisioni di Training Override")
+        choice_it = {"planned": "fatto come previsto", "alternative": "fatta l'alternativa", "rest": "riposo",
+                     None: "scelta non registrata"}
+        for o in sorted(decisions, key=lambda x: x.day):
+            lines.append(f"- {_day(o.day)}: previsto {TYPE_LABELS.get(o.planned.get('type'), '?')}, "
+                         f"l'app suggeriva \"{o.evaluation.get('label')}\" → {choice_it.get(o.choice, o.choice)}"
+                         + (f". Esito: {o.outcome_notes}" if o.outcome_notes else ""))
+        lines.append("")
 
     # Confronto con le settimane precedenti (finestre mobili di 7 giorni)
     lines.append(f"## Confronto con le {COMPARE_WEEKS} settimane precedenti (finestre di 7 giorni)")

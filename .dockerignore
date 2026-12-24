@@ -1,0 +1,19 @@
+# Niente dati, segreti o artefatti locali nel contesto di build
+**/.venv
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+frontend/dist
+data
+secrets
+spike
+spike-data
+*.db
+*.fit
+*.FIT
+*.zip
+*.rcbak
+.env
+.env.*
+.git
