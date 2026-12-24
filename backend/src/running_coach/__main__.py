@@ -45,6 +45,8 @@ def _cmd_serve(_args: argparse.Namespace) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    # La libreria Garmin registra ogni chiamata: troppo rumore, e gli URL contengono ID delle attività.
+    logging.getLogger("garmin_personal_api").setLevel(logging.WARNING)
     parser = argparse.ArgumentParser(prog="running_coach")
     sub = parser.add_subparsers(dest="command", required=True)
     p_sync = sub.add_parser("sync", help="Scarica le attività nuove da Garmin")

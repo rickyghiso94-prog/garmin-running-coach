@@ -82,6 +82,12 @@ def db(tmp_path: Path):
     return session_factory(url)
 
 
+def test_upgrade_creates_missing_data_dir(tmp_path: Path) -> None:
+    db_file = tmp_path / "non" / "ancora" / "creata" / "rc.db"
+    upgrade(f"sqlite:///{db_file.as_posix()}")
+    assert db_file.exists()
+
+
 def test_sync_end_to_end(db, tmp_path: Path) -> None:
     provider = FakeProvider()
     report = sync_activities(db, provider, tmp_path, since=date(2026, 3, 1), until=date(2026, 3, 31))

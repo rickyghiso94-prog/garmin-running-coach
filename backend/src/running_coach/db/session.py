@@ -14,10 +14,14 @@ from running_coach import config
 MIGRATIONS_DIR = Path(__file__).parent / "migrations"
 
 
-def make_engine(url: str | None = None) -> Engine:
-    url = url or config.database_url()
+def _ensure_sqlite_dir(url: str) -> None:
     if url.startswith("sqlite:///"):
         Path(url.removeprefix("sqlite:///")).parent.mkdir(parents=True, exist_ok=True)
+
+
+def make_engine(url: str | None = None) -> Engine:
+    url = url or config.database_url()
+    _ensure_sqlite_dir(url)
     engine = create_engine(url)
 
     @event.listens_for(engine, "connect")
@@ -39,7 +43,9 @@ def alembic_config(url: str) -> Config:
 
 def upgrade(url: str | None = None) -> None:
     """Porta lo schema all'ultima versione."""
-    command.upgrade(alembic_config(url or config.database_url()), "head")
+    url = url or config.database_url()
+    _ensure_sqlite_dir(url)
+    command.upgrade(alembic_config(url), "head")
 
 
 def session_factory(url: str | None = None) -> sessionmaker[Session]:

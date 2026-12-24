@@ -11,15 +11,18 @@ Legenda: ✅ fatto · 🔄 in corso · ⏳ da fare · 🔵 dopo Milano
 - ✅ Identità git (solo per questo repository) e primo commit
 - ✅ Repository remoto privato `github.com/rickyghiso94-prog/garmin-running-coach`, primo push (2026-12-24)
 - ✅ Copia in OneDrive dismessa
-- ⏳ Generatore di dati sintetici di test (attività, FIT, wellness)
+- ✅ Generatore di dati sintetici: corse (costanti, ripetute) e file FIT veri (il wellness arriverà in fase 2)
 
-## Fase 1 · Vertical slice "Analisi corsa" (metà gennaio) ⏳
-- Modelli DB e migrazione iniziale
-- GarminPersonalApiProvider con sync incrementale delle attività e dei FIT da marzo 2026, archivio dei dati grezzi
-- Comando `sync` e attività pianificata in Windows
-- Elenco attività e pagina della corsa: ritmo/GAP, FC, potenza, dinamiche, zone, split
-- Confronto tra pianificato (Garmin Coach) ed eseguito
-- Analytics: decoupling, EF, GAP, tempo in zona, con test
+## Fase 1 · Vertical slice "Analisi corsa" (metà gennaio) 🔄
+- ✅ Analytics: GAP (Minetti), decoupling, EF, tempo in zona, con test su dati sintetici calcolati a mano
+- ✅ Modelli DB e migrazione iniziale (Alembic)
+- ✅ GarminPersonalApiProvider, sync incrementale di attività e FIT, archivio dei dati grezzi, comando `sync`
+- ✅ Prima sync reale (2026-12-24): 143 attività, 125 corse con FIT, 0 errori
+  - 109 corse con workout Garmin Coach associato, 125 con RPE
+  - decoupling valutabile su 42 corse; le altre sono brevi o a ripetute
+- ⏳ Attività pianificata in Windows per la sync automatica
+- ⏳ Elenco attività e pagina della corsa: ritmo/GAP, FC, potenza, dinamiche, zone, split
+- ⏳ Confronto tra pianificato (Garmin Coach) ed eseguito
 - Insight deterministici e briefing della corsa per Claude
 - Istruzioni per il Progetto Claude personale
 - Backup cifrato verso l'OneDrive personale
