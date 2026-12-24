@@ -11,7 +11,7 @@ from running_coach.api import deps
 from running_coach.db.session import session_factory, upgrade
 from running_coach.ingest.sync import sync_activities
 from running_coach.main import app
-from running_coach.synthetic import encode_run_fit, steady_run
+from running_coach.synthetic import encode_run_fit, steady_run, synthetic_wellness
 
 
 def make_summary(aid: int, type_key: str, start: str) -> dict:
@@ -72,7 +72,7 @@ class FakeProvider:
                  "zone4Floor": 160, "zone5Floor": 175}]
 
     def get_wellness(self, start, end):  # noqa: ANN001
-        return {}
+        return synthetic_wellness(start, end, strained_days=frozenset({date(2026, 3, 20)}))
 
     def close(self) -> None:
         pass

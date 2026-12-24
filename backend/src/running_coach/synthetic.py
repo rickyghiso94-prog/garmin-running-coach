@@ -121,3 +121,37 @@ def interval_run(reps: int = 6, work_s: int = 180, rest_s: int = 120, warmup_s: 
     t = np.arange(len(speed), dtype=float)
     distance = np.concatenate(([0.0], np.cumsum(speed[:-1])))
     return RunStream(t=t, distance=distance, speed=speed, heart_rate=hr)
+
+
+def synthetic_wellness(start, end, strained_days=frozenset(), seed: int = 7) -> dict:
+    """Benessere SINTETICO nel formato della Garmin Personal API (stessa struttura verificata, valori inventati).
+
+    `strained_days`: giorni con segnali di affaticamento (HRV più bassa, FC a riposo più alta, sonno corto).
+    """
+    rng = np.random.default_rng(seed)
+    daily, hrv, sleep, vo2 = [], [], [], []
+    d = start
+    while d <= end:
+        strained = d in strained_days
+        noise = rng.normal(0, 1, 4)
+        rhr = round(48 + noise[0] * 1.2 + (6 if strained else 0))
+        night = round(62 + noise[1] * 4 - (14 if strained else 0))
+        sleep_s = int((7.2 + noise[2] * 0.35 - (1.6 if strained else 0)) * 3600)
+        cd = d.isoformat()
+        daily.append({"calendarDate": cd,
+                      "heartRate": {"restingValue": rhr, "minValue": rhr - 3, "maxValue": 165},
+                      "bodyBattery": {"maxValue": 55 if strained else 85, "minValue": 15 if strained else 25,
+                                      "chargedValue": 40 if strained else 65},
+                      "stress": {"avgLevel": 38 if strained else 24},
+                      "respiration": {"avgValue": 14}})
+        hrv.append({"calendarDate": cd, "lastNightAvg": night, "weeklyAvg": 61,
+                    "status": "UNBALANCED" if strained else "BALANCED",
+                    "baseline": {"balancedLow": 55, "balancedUpper": 70, "lowUpper": 50, "markerValue": 0.5}})
+        sleep.append({"calendarDate": cd, "sleepTimeSeconds": sleep_s, "deepSleepSeconds": int(sleep_s * 0.18),
+                      "remSleepSeconds": int(sleep_s * 0.22), "awakeSleepSeconds": 900,
+                      "sleepScores": {"overall": {"value": 58 if strained else 81}},
+                      "sleepNeed": {"actual": 480}, "avgHeartRate": rhr + 4.0, "avgSleepStress": 20.0})
+        if d.weekday() == 6:
+            vo2.append({"generic": {"calendarDate": cd, "vo2MaxPreciseValue": 50.0 + (d - start).days * 0.01}})
+        d += timedelta(days=1)
+    return {"daily": {"data": daily}, "hrv": {"hrvSummaries": hrv}, "sleep": sleep, "vo2max": vo2}

@@ -1,4 +1,4 @@
-"""Modello dati (SQLAlchemy 2). Vedi docs/ARCHITETTURA_E_MVP.md §4.
+﻿"""Modello dati (SQLAlchemy 2). Vedi docs/ARCHITETTURA_E_MVP.md §4.
 
 Principi:
 - il dato grezzo del provider resta sempre in `raw_payload`: tutto il resto si può ricalcolare;
@@ -8,10 +8,10 @@ Principi:
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, Float, ForeignKey, Integer, LargeBinary, String, Text, UniqueConstraint
+from sqlalchemy import JSON, Date, DateTime, Float, ForeignKey, Integer, LargeBinary, String, Text, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -179,3 +179,32 @@ class DerivedActivity(Base):
     notes: Mapped[dict[str, list[str]] | None] = mapped_column(JSON)
 
     activity: Mapped[Activity] = relationship(back_populates="derived")
+
+
+class DailyWellness(Base):
+    """Benessere di un giorno (calendario locale). I valori grezzi restano in raw_payload."""
+
+    __tablename__ = "daily_wellness"
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    resting_hr: Mapped[float | None] = mapped_column(Float)
+    hrv_night_ms: Mapped[float | None] = mapped_column(Float)  # media notturna
+    hrv_weekly_ms: Mapped[float | None] = mapped_column(Float)
+    hrv_status: Mapped[str | None] = mapped_column(String(30))  # BALANCED, UNBALANCED, LOW, POOR…
+    hrv_baseline_low_ms: Mapped[float | None] = mapped_column(Float)
+    hrv_baseline_high_ms: Mapped[float | None] = mapped_column(Float)
+    sleep_s: Mapped[float | None] = mapped_column(Float)
+    sleep_deep_s: Mapped[float | None] = mapped_column(Float)
+    sleep_rem_s: Mapped[float | None] = mapped_column(Float)
+    sleep_awake_s: Mapped[float | None] = mapped_column(Float)
+    sleep_score: Mapped[float | None] = mapped_column(Float)
+    sleep_need_s: Mapped[float | None] = mapped_column(Float)
+    sleep_avg_hr: Mapped[float | None] = mapped_column(Float)
+    sleep_avg_stress: Mapped[float | None] = mapped_column(Float)
+    body_battery_max: Mapped[float | None] = mapped_column(Float)
+    body_battery_min: Mapped[float | None] = mapped_column(Float)
+    body_battery_charged: Mapped[float | None] = mapped_column(Float)
+    stress_avg: Mapped[float | None] = mapped_column(Float)
+    respiration_avg: Mapped[float | None] = mapped_column(Float)
+    vo2max: Mapped[float | None] = mapped_column(Float)
+    updated_at: Mapped[datetime] = mapped_column(DateTime)

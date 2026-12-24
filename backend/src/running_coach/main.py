@@ -9,11 +9,13 @@ from running_coach import __version__
 from running_coach.api.activities import router as activities_router
 from running_coach.api.settings import router as settings_router
 from running_coach.api.sync import router as sync_router
+from running_coach.api.wellbeing import router as wellbeing_router
 
 app = FastAPI(title="Running Coach", version=__version__)
 app.include_router(activities_router)
 app.include_router(settings_router)
 app.include_router(sync_router)
+app.include_router(wellbeing_router)
 
 
 @app.get("/api/health")

@@ -1,4 +1,4 @@
-"""Sincronizzazione su richiesta ("Sincronizza ora"), in background e una alla volta."""
+﻿"""Sincronizzazione su richiesta ("Sincronizza ora"), in background e una alla volta."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from fastapi import APIRouter, HTTPException
 from running_coach import config, settings_store
 from running_coach.api.deps import _factory
 from running_coach.ingest.sync import sync_activities
+from running_coach.ingest.wellness import sync_wellness
 
 router = APIRouter(prefix="/api/sync")
 log = logging.getLogger(__name__)
@@ -41,8 +42,10 @@ def _run() -> None:
             demo = bool(settings_store.get(s, "demo"))
         provider = _make_provider(demo)
         report = sync_activities(sessions, provider, config.data_dir())
+        wellness = sync_wellness(sessions, provider)
         _state["result"] = {"seen": report.activities_seen, "new": report.activities_new,
-                            "fit": report.fit_processed, "errors": len(report.errors)}
+                            "fit": report.fit_processed, "wellness_days": wellness.days_updated,
+                            "errors": len(report.errors) + len(wellness.errors)}
     except MissingApiKeyError:
         _state["error"] = "Chiave API Garmin non trovata in Gestione credenziali di Windows."
     except Exception as e:  # noqa: BLE001  (il messaggio può contenere dettagli: in UI solo il tipo)

@@ -1,4 +1,4 @@
-"""Provider DEMO: sei settimane di allenamento SINTETICO per sviluppo, screenshot e prove dell'interfaccia.
+﻿"""Provider DEMO: sei settimane di allenamento SINTETICO per sviluppo, screenshot e prove dell'interfaccia.
 
 Tutti i dati sono inventati. Quando il database demo è in uso l'interfaccia mostra il banner "DATI SINTETICI".
 Lo schema settimanale imita una preparazione maratona: martedì ripetute con piano, giovedì corsa facile
@@ -14,7 +14,7 @@ from typing import Any
 import numpy as np
 
 from running_coach.analytics.streams import RunStream
-from running_coach.synthetic import encode_run_fit
+from running_coach.synthetic import encode_run_fit, synthetic_wellness
 
 # (durata s, velocità m/s, FC obiettivo, intensità FIT, indice step)
 Segment = tuple[int, float, float, str, int | None]
@@ -82,6 +82,7 @@ class DemoProvider:
     def __init__(self, weeks: int = 6, today: date | None = None) -> None:
         self._acts: dict[str, dict[str, Any]] = {}
         today = today or date.today()
+        self._today = today
         monday = today - timedelta(days=today.weekday() + 7 * weeks)
         aid = 900000
         for w in range(weeks):
@@ -153,7 +154,9 @@ class DemoProvider:
                  "zone3Floor": 149, "zone4Floor": 159, "zone5Floor": 170}]
 
     def get_wellness(self, start: date, end: date) -> dict[str, Any]:
-        return {}
+        # Ultimi 3 giorni con segnali di affaticamento, per mostrare gli avvisi della pagina Recupero.
+        strained = frozenset(self._today - timedelta(days=k) for k in (1, 2, 3))
+        return synthetic_wellness(start, min(end, self._today), strained_days=strained, seed=start.toordinal())
 
     def close(self) -> None:
         pass

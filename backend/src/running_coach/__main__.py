@@ -1,4 +1,4 @@
-"""Comandi: `python -m running_coach sync | serve`."""
+﻿"""Comandi: `python -m running_coach sync | serve`."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import argparse
 import logging
 import os
 import sys
-from datetime import date
+from datetime import date, timedelta
 
 from running_coach import config
 
@@ -14,15 +14,15 @@ from running_coach import config
 def _cmd_sync(args: argparse.Namespace) -> int:
     from running_coach.db.session import session_factory, upgrade
     from running_coach.ingest.sync import sync_activities
+    from running_coach.ingest.wellness import sync_wellness
     from running_coach.providers.garmin import GarminPersonalApiProvider, MissingApiKeyError
 
     upgrade()
     provider = GarminPersonalApiProvider()
+    since = date.fromisoformat(args.since) if args.since else None
     try:
-        report = sync_activities(
-            session_factory(), provider, config.data_dir(),
-            since=date.fromisoformat(args.since) if args.since else None,
-        )
+        report = sync_activities(session_factory(), provider, config.data_dir(), since=since)
+        wellness = sync_wellness(session_factory(), provider, since=since)
     except MissingApiKeyError as e:
         print(e)
         return 1
@@ -30,9 +30,10 @@ def _cmd_sync(args: argparse.Namespace) -> int:
         provider.close()
     print(f"Attività viste: {report.activities_seen} · nuove: {report.activities_new} · "
           f"FIT elaborati: {report.fit_processed} · errori: {len(report.errors)}")
+    print(f"Benessere: {wellness.days_updated} giorni aggiornati · errori: {len(wellness.errors)}")
     for err in report.errors[:10]:
         print(f"  - {err}")
-    return 0 if not report.errors else 2
+    return 0 if not (report.errors or wellness.errors) else 2
 
 
 def _cmd_serve(args: argparse.Namespace) -> int:
@@ -56,7 +57,11 @@ def _cmd_demo(_args: argparse.Namespace) -> int:
         return 1
     upgrade()
     sessions = session_factory()
-    report = sync_activities(sessions, DemoProvider(), config.data_dir(), since=date(2020, 1, 1))
+    demo_provider = DemoProvider()
+    report = sync_activities(sessions, demo_provider, config.data_dir(), since=date(2020, 1, 1))
+    from running_coach.ingest.wellness import sync_wellness
+
+    sync_wellness(sessions, demo_provider, since=date.today() - timedelta(days=60))
     with sessions() as s:
         settings_store.put(s, "demo", True)
         s.commit()

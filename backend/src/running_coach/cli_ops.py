@@ -1,4 +1,4 @@
-"""Comandi operativi: backup cifrato, job giornaliero, attività pianificata."""
+﻿"""Comandi operativi: backup cifrato, job giornaliero, attività pianificata."""
 
 from __future__ import annotations
 
@@ -82,6 +82,7 @@ def cmd_daily(_args: argparse.Namespace) -> int:
     """Job dell'attività pianificata: sync, poi backup cifrato. Nel log solo conteggi, mai valori di salute."""
     from running_coach.db.session import session_factory, upgrade
     from running_coach.ingest.sync import sync_activities
+    from running_coach.ingest.wellness import sync_wellness
     from running_coach.providers.garmin import GarminPersonalApiProvider
 
     _daily_logging()
@@ -91,11 +92,13 @@ def cmd_daily(_args: argparse.Namespace) -> int:
         provider = GarminPersonalApiProvider()
         try:
             r = sync_activities(session_factory(), provider, config.data_dir())
+            w = sync_wellness(session_factory(), provider)
         finally:
             provider.close()
         log.info("sync: viste %d, nuove %d, FIT %d, errori %d",
                  r.activities_seen, r.activities_new, r.fit_processed, len(r.errors))
-        code = 2 if r.errors else 0
+        log.info("benessere: %d giorni, errori %d", w.days_updated, len(w.errors))
+        code = 2 if (r.errors or w.errors) else 0
     except Exception as e:  # noqa: BLE001
         log.error("sync non riuscita: %s", type(e).__name__)
         code = 1

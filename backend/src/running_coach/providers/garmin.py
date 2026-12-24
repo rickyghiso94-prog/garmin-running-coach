@@ -107,4 +107,18 @@ class GarminPersonalApiProvider:
         return self._call("get_heart_rate_zones")
 
     def get_wellness(self, start: date, end: date) -> dict[str, Any]:
-        raise NotImplementedError("Sync del benessere: fase 2")
+        """Benessere giornaliero, a blocchi di massimo 28 giorni (verificati fino a 31 su questi endpoint)."""
+        s, e = start.isoformat(), end.isoformat()
+        out: dict[str, Any] = {}
+        for kind, fn, kwargs in (
+            ("daily", "get_daily_summaries", {}),  # FC a riposo, Body Battery, stress, respirazione
+            ("hrv", "get_daily_hrv_summaries", {}),
+            ("sleep", "get_daily_sleep_summaries", {}),
+            ("vo2max", "get_daily_vo2_max", {"sport": ["RUNNING"]}),
+        ):
+            try:
+                out[kind] = self._call(fn, s, e, **kwargs)
+            except Exception as ex:  # noqa: BLE001  (un tipo mancante non blocca gli altri)
+                log.warning("Benessere %s non disponibile: %s", kind, type(ex).__name__)
+                out[kind] = None
+        return out
