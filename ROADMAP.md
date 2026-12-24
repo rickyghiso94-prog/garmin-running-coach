@@ -8,7 +8,7 @@ Legenda: ✅ fatto · 🔄 in corso · ⏳ da fare · 🔵 dopo Milano
 - ✅ git installato, struttura del repository in `C:\dev\garmin-running-coach`
 - ✅ Scheletro del backend (FastAPI, health check, test, ruff)
 - ✅ Scheletro del frontend (React/Vite/TS, navigazione in italiano, manifest PWA), servito dal backend
-- ⏳ Identità git e primo commit
+- ✅ Identità git (solo per questo repository) e primo commit
 - ⏳ Repository remoto privato (account personale) e primo push
 - ⏳ Dismettere la copia in OneDrive dopo il push
 - ⏳ Generatore di dati sintetici di test (attività, FIT, wellness)
