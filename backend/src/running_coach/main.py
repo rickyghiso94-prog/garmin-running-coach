@@ -6,8 +6,10 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from running_coach import __version__
+from running_coach.api.activities import router as activities_router
 
 app = FastAPI(title="Running Coach", version=__version__)
+app.include_router(activities_router)
 
 
 @app.get("/api/health")

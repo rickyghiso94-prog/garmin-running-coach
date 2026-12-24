@@ -1,0 +1,93 @@
+// Tipi e chiamate verso il backend FastAPI.
+
+export interface ActivityItem {
+  id: number;
+  date: string;
+  sport: string;
+  sport_group: string;
+  name: string | null;
+  distance_km: number | null;
+  duration_s: number | null;
+  pace: string | null;
+  avg_hr: number | null;
+  training_load: number | null;
+  te_label: string | null;
+  workout: string | null;
+  compliance: number | null;
+  decoupling_pct: number | null;
+}
+
+export interface Insight {
+  level: "positive" | "attention" | "info";
+  title: string;
+  text: string;
+  reliability: string;
+  topic: string;
+}
+
+export interface PlannedRow {
+  step_index: number;
+  lap_number: number;
+  segment: string;
+  target: string;
+  actual_pace: string | null;
+  actual_hr: number | null;
+  status: string;
+  deviation_pct: number | null;
+  duration_completion: number | null;
+}
+
+export interface StreamData {
+  t_min: (number | null)[];
+  distance_km: (number | null)[];
+  speed_ms: (number | null)[];
+  gap_speed_ms: (number | null)[];
+  heart_rate: (number | null)[];
+  altitude_m: (number | null)[] | null;
+  power_w?: (number | null)[];
+  cadence_spm?: (number | null)[];
+  gct_ms?: (number | null)[];
+  vertical_oscillation_mm?: (number | null)[];
+  vertical_ratio_pct?: (number | null)[];
+  step_length_mm?: (number | null)[];
+}
+
+export interface ActivityDetail extends ActivityItem {
+  summary: Record<string, number | string | null>;
+  feedback: { rpe: number | null; feel: string | null; compliance: number | null };
+  derived: {
+    decoupling_pct: number | null;
+    decoupling_reliability: string | null;
+    efficiency_factor: number | null;
+    ef_reliability: string | null;
+    notes: Record<string, string[]> | null;
+  };
+  zones: { floors: number[] | null; seconds: Record<string, number> | null };
+  planned: { name: string | null; phrase: string | null; rows: PlannedRow[]; missing_steps: number[] } | null;
+  laps: {
+    n: number;
+    duration_s: number | null;
+    distance_m: number | null;
+    pace: string | null;
+    avg_hr: number | null;
+    avg_power_w: number | null;
+    avg_cadence_spm: number | null;
+  }[];
+  insights: Insight[];
+  stream: StreamData | null;
+}
+
+async function get<T>(path: string): Promise<T> {
+  const r = await fetch(path);
+  if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
+  return r.json() as Promise<T>;
+}
+
+export const api = {
+  status: () => get<{ activities: number; last_sync: string | null; last_error: string | null }>("/api/status"),
+  activities: (group?: string, limit = 200) =>
+    get<{ total: number; items: ActivityItem[] }>(
+      `/api/activities?limit=${limit}${group ? `&group=${encodeURIComponent(group)}` : ""}`,
+    ),
+  activity: (id: number) => get<ActivityDetail>(`/api/activities/${id}`),
+};
