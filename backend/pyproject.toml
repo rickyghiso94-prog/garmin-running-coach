@@ -11,6 +11,7 @@ dependencies = [
     "keyring",
     "garmin-connect-personal-api-python",
     "garmin-fit-sdk",
+    "numpy",
 ]
 
 [project.optional-dependencies]
