@@ -25,9 +25,14 @@ Legenda: ✅ fatto · 🔄 in corso · ⏳ da fare · 🔵 dopo Milano
 - ✅ Confronto tra pianificato (Garmin Coach) ed eseguito, lap per lap, con tolleranza del 2%
 - ✅ Insight deterministici: decoupling, corse facili troppo intense, EF rispetto alla baseline, RPE rispetto al carico, aderenza al piano
 - 🔎 Da rivedere con l'utente: "corsa facile troppo intensa" scatta su 40 corse (schema reale o taratura delle zone?)
-- Insight deterministici e briefing della corsa per Claude
-- Istruzioni per il Progetto Claude personale
-- Backup cifrato verso l'OneDrive personale
+- ✅ Interfaccia ridisegnata: obiettivo con countdown, elenco per settimana con zone FC, target visivo (2026-12-24)
+- ✅ Modalità demo con dati sintetici (`demo --data-dir …`) e banner "DATI SINTETICI"
+- ✅ Briefing della corsa per Claude (minimizzato, parziali al km, contesto di 4 settimane) con pulsante "Copia"
+- ✅ Pagina Coach con le istruzioni del Claude Project personale
+- ⏳ Stimatore delle zone FC (FC max osservata, stima LTHR, zone Friel) in Impostazioni
+- ⏳ Pulsante "Sincronizza ora"
+- ⏳ Backup cifrato verso l'OneDrive personale
+- 🔵 Da decidere con l'utente: modello AI locale (Ollama) dentro l'app al posto del copia-incolla
 
 ## Fase 2 · Recupero e Performance (fine gennaio) ⏳
 - Sync wellness (HRV, sonno, FC a riposo, Body Battery, stress, VO2 max)

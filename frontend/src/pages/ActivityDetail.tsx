@@ -1,5 +1,6 @@
 ﻿import { useEffect, useMemo, useState } from "react";
 import { api, type ActivityDetail as Detail, type StreamData } from "../api";
+import { BriefingPanel } from "../components/BriefingPanel";
 import { Chart, type ChartOption } from "../components/Chart";
 import { IconAlert, IconCheck, IconInfo, SportIcon } from "../components/Icons";
 import { TargetBand } from "../components/TargetBand";
@@ -169,6 +170,8 @@ export function ActivityDetail({ id, onBack }: { id: number; onBack: () => void 
           ))}
         </div>
       )}
+
+      {isRun && <BriefingPanel id={id} />}
 
       {charts && (
         <>

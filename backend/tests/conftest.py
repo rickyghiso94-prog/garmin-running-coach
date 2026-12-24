@@ -1,12 +1,16 @@
-"""Fixture condivise. Tutti i dati sono SINTETICI."""
+﻿"""Fixture condivise. Tutti i dati sono SINTETICI."""
 
 from datetime import date
 from pathlib import Path
 
 import numpy as np
 import pytest
+from fastapi.testclient import TestClient
 
+from running_coach.api import deps
 from running_coach.db.session import session_factory, upgrade
+from running_coach.ingest.sync import sync_activities
+from running_coach.main import app
 from running_coach.synthetic import encode_run_fit, steady_run
 
 
@@ -89,3 +93,11 @@ def db_url(tmp_path: Path) -> str:
 @pytest.fixture
 def db(db_url: str):
     return session_factory(db_url)
+
+
+@pytest.fixture
+def client(db, db_url, fake_provider, tmp_path: Path, monkeypatch):
+    sync_activities(db, fake_provider, tmp_path, since=date(2026, 3, 1))
+    monkeypatch.setattr(deps.config, "database_url", lambda: db_url)
+    deps._factory.cache_clear()
+    return TestClient(app)

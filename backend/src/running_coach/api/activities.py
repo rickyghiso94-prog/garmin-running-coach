@@ -1,10 +1,11 @@
-"""Endpoint delle attività: elenco e dettaglio della corsa."""
+﻿"""Endpoint delle attività: elenco e dettaglio della corsa."""
 
 from __future__ import annotations
 
 import json
 import math
-from datetime import timedelta
+from datetime import date, timedelta
+from importlib import resources
 from typing import Annotated, Any
 
 import numpy as np
@@ -16,7 +17,9 @@ from running_coach import settings_store
 from running_coach.analytics.aerobic import aerobic_decoupling
 from running_coach.analytics.compliance import LapActual, compare_workout, missing_steps
 from running_coach.analytics.gap import grade_adjusted_speed, grade_from_altitude
+from running_coach.analytics.splits import km_splits
 from running_coach.api.deps import get_session
+from running_coach.briefing.run import build_run_briefing, training_context
 from running_coach.db.models import Activity, DerivedActivity, RawPayload, SyncState
 from running_coach.ingest.mapping import running_zone_floors
 from running_coach.ingest.streams_store import load_stream
@@ -71,6 +74,13 @@ def status(session: SessionDep) -> dict[str, Any]:
         "last_sync": state.last_success_at.isoformat() if state and state.last_success_at else None,
         "last_error": state.last_error if state else None,
     }
+
+
+@router.get("/coach/instructions")
+def coach_instructions() -> dict[str, str]:
+    """Istruzioni da incollare nel Claude Project personale."""
+    text = resources.files("running_coach.briefing").joinpath("claude_project.md").read_text(encoding="utf-8")
+    return {"markdown": text}
 
 
 @router.get("/activities")
@@ -134,12 +144,15 @@ def _stream_payload(a: Activity) -> tuple[dict[str, Any] | None, Any]:
     return payload, st
 
 
-@router.get("/activities/{activity_id}")
-def activity_detail(activity_id: int, session: SessionDep) -> dict[str, Any]:
+def _get(session: Session, activity_id: int) -> Activity:
     a = session.get(Activity, activity_id)
     if a is None:
         raise HTTPException(404, "Attività non trovata")
+    return a
 
+
+def _build_detail(session: Session, a: Activity) -> tuple[dict[str, Any], Any]:
+    """Dettaglio dell'attività senza la serie (che restituisce a parte, insieme al flusso decodificato)."""
     stream_payload, st = _stream_payload(a)
     laps = [
         LapActual(lap.workout_step_index, lap.duration_s, lap.distance_m, lap.avg_speed_ms, lap.avg_hr)
@@ -165,7 +178,7 @@ def activity_detail(activity_id: int, session: SessionDep) -> dict[str, Any]:
         comparisons=comparisons,
         ef_history=_ef_history(session, a) if d else [],
     )
-    return {
+    detail = {
         **_list_item(a),
         "summary": {
             "moving_duration_s": a.moving_duration_s,
@@ -217,5 +230,27 @@ def activity_detail(activity_id: int, session: SessionDep) -> dict[str, Any]:
             for lap in a.laps
         ],
         "insights": [i.as_dict() for i in run_insights(ctx)],
-        "stream": stream_payload,
     }
+    return detail, (stream_payload, st)
+
+
+@router.get("/activities/{activity_id}")
+def activity_detail(activity_id: int, session: SessionDep) -> dict[str, Any]:
+    detail, (stream_payload, _st) = _build_detail(session, _get(session, activity_id))
+    return {**detail, "stream": stream_payload}
+
+
+@router.get("/activities/{activity_id}/briefing")
+def activity_briefing(activity_id: int, session: SessionDep) -> dict[str, Any]:
+    a = _get(session, activity_id)
+    if a.sport_group != "running":
+        raise HTTPException(400, "Il briefing è disponibile solo per le corse")
+    detail, (_payload, st) = _build_detail(session, a)
+    text = build_run_briefing(
+        detail,
+        km_splits(st) if st is not None else [],
+        training_context(session, a),
+        settings_store.get(session, "goal_race"),
+        date.today(),
+    )
+    return {"markdown": text, "demo": bool(settings_store.get(session, "demo"))}

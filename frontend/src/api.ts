@@ -111,4 +111,6 @@ export const api = {
       `/api/activities?limit=${limit}${group ? `&group=${encodeURIComponent(group)}` : ""}`,
     ),
   activity: (id: number) => get<ActivityDetail>(`/api/activities/${id}`),
+  briefing: (id: number) => get<{ markdown: string; demo: boolean }>(`/api/activities/${id}/briefing`),
+  coachInstructions: () => get<{ markdown: string }>("/api/coach/instructions"),
 };

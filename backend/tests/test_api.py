@@ -1,22 +1,4 @@
-"""API su un database popolato con dati sintetici."""
-
-from datetime import date
-from pathlib import Path
-
-import pytest
-from fastapi.testclient import TestClient
-
-from running_coach.api import deps
-from running_coach.ingest.sync import sync_activities
-from running_coach.main import app
-
-
-@pytest.fixture
-def client(db, db_url, fake_provider, tmp_path: Path, monkeypatch):
-    sync_activities(db, fake_provider, tmp_path, since=date(2026, 3, 1))
-    monkeypatch.setattr(deps.config, "database_url", lambda: db_url)
-    deps._factory.cache_clear()
-    return TestClient(app)
+﻿"""API su un database popolato con dati sintetici."""
 
 
 def test_list(client) -> None:

@@ -5,6 +5,7 @@ import {
 } from "./components/Icons";
 import { Activities } from "./pages/Activities";
 import { ActivityDetail } from "./pages/ActivityDetail";
+import { Coach } from "./pages/Coach";
 import { duration } from "./format";
 
 // Sezioni del brief. `phase` indica in quale fase della roadmap diventano disponibili.
@@ -18,7 +19,7 @@ const SECTIONS: { id: string; label: string; phase: number; icon: ReactNode }[] 
   { id: "previsioni", label: "Race Predictor", phase: 3, icon: <IconFlag /> },
   { id: "impostazioni", label: "Impostazioni", phase: 1, icon: <IconGear /> },
 ];
-const AVAILABLE = new Set(["attivita"]);
+const AVAILABLE = new Set(["attivita", "coach"]);
 
 type Route = { section: string; id?: number };
 
@@ -68,6 +69,8 @@ export default function App() {
     content = <ActivityDetail id={route.id} onBack={() => go("#/attivita")} />;
   } else if (section.id === "attivita") {
     content = <Activities onOpen={(id) => go(`#/attivita/${id}`)} />;
+  } else if (section.id === "coach") {
+    content = <Coach />;
   } else {
     content = (
       <div className="empty">
