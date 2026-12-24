@@ -98,6 +98,29 @@ export interface ActivityDetail extends ActivityItem {
   stream: StreamData | null;
 }
 
+export interface HrZonesState {
+  garmin: number[] | null;
+  custom: { floors: number[]; set_at: string } | null;
+  effective: number[] | null;
+  source: "garmin" | "personalizzate";
+  recomputed?: number;
+  profile?: {
+    runs_analysed: number;
+    days: number;
+    max_hr: { bpm: number; date: string; confirmed_by: number } | null;
+    lthr: { bpm: number; date: string; reliability: string; from_hard_session: boolean; hard_sessions: number } | null;
+    proposal: { floors: number[]; method: string } | null;
+    garmin_pct_of_lthr?: number[] | null;
+    easy_check: { easy_runs: number; over_with_current: number | null; over_with_proposal: number } | null;
+  };
+}
+
+async function put<T>(path: string, body: unknown): Promise<T> {
+  const r = await fetch(path, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error((await r.json().catch(() => null))?.detail ?? `${r.status} ${r.statusText}`);
+  return r.json() as Promise<T>;
+}
+
 async function get<T>(path: string): Promise<T> {
   const r = await fetch(path);
   if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
@@ -113,4 +136,6 @@ export const api = {
   activity: (id: number) => get<ActivityDetail>(`/api/activities/${id}`),
   briefing: (id: number) => get<{ markdown: string; demo: boolean }>(`/api/activities/${id}/briefing`),
   coachInstructions: () => get<{ markdown: string }>("/api/coach/instructions"),
+  hrZones: () => get<HrZonesState>("/api/settings/hr-zones"),
+  setHrZones: (floors: number[] | null) => put<HrZonesState>("/api/settings/hr-zones", { floors }),
 };

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import math
 from datetime import date, timedelta
 from importlib import resources
@@ -13,15 +12,14 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from running_coach import settings_store
+from running_coach import settings_store, zones_service
 from running_coach.analytics.aerobic import aerobic_decoupling
 from running_coach.analytics.compliance import LapActual, compare_workout, missing_steps
 from running_coach.analytics.gap import grade_adjusted_speed, grade_from_altitude
 from running_coach.analytics.splits import km_splits
 from running_coach.api.deps import get_session
 from running_coach.briefing.run import build_run_briefing, training_context
-from running_coach.db.models import Activity, DerivedActivity, RawPayload, SyncState
-from running_coach.ingest.mapping import running_zone_floors
+from running_coach.db.models import Activity, DerivedActivity, SyncState
 from running_coach.ingest.streams_store import load_stream
 from running_coach.insights.labels import EASY_TE_LABELS, SPORT_LABELS, feel_label, pace, rpe_from_raw, te_label
 from running_coach.insights.run import RunContext, comparison_rows, run_insights
@@ -111,13 +109,6 @@ def _ef_history(session: Session, a: Activity) -> list[float]:
     easy = a.te_label in EASY_TE_LABELS
     similar = [ef for label, ef in rows if (label in EASY_TE_LABELS) == easy and ef is not None]
     return similar[:EF_HISTORY_RUNS]
-
-
-def _zone_floors(session: Session, provider: str) -> list[int] | None:
-    row = session.scalar(
-        select(RawPayload).where(RawPayload.provider == provider, RawPayload.endpoint == "hr_zones")
-    )
-    return running_zone_floors(json.loads(row.payload)) if row else None
 
 
 def _stream_payload(a: Activity) -> tuple[dict[str, Any] | None, Any]:
@@ -210,7 +201,7 @@ def _build_detail(session: Session, a: Activity) -> tuple[dict[str, Any], Any]:
             "notes": d.notes if d else None,
             "algo_version": d.algo_version if d else None,
         },
-        "zones": {"floors": _zone_floors(session, a.provider), "seconds": d.hr_zone_seconds if d else None},
+        "zones": {"floors": zones_service.effective_floors(session)[0], "seconds": d.hr_zone_seconds if d else None},
         "planned": {
             "name": a.planned_workout.name,
             "phrase": a.planned_workout.phrase,

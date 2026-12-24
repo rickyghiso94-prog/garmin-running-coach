@@ -1,4 +1,4 @@
-# Roadmap e stato
+﻿# Roadmap e stato
 
 Legenda: ✅ fatto · 🔄 in corso · ⏳ da fare · 🔵 dopo Milano
 
@@ -29,7 +29,7 @@ Legenda: ✅ fatto · 🔄 in corso · ⏳ da fare · 🔵 dopo Milano
 - ✅ Modalità demo con dati sintetici (`demo --data-dir …`) e banner "DATI SINTETICI"
 - ✅ Briefing della corsa per Claude (minimizzato, parziali al km, contesto di 4 settimane) con pulsante "Copia"
 - ✅ Pagina Coach con le istruzioni del Claude Project personale
-- ⏳ Stimatore delle zone FC (FC max osservata, stima LTHR, zone Friel) in Impostazioni
+- ✅ Stimatore delle zone FC in Impostazioni: FC max sostenuta 30", LTHR dalla migliore media di 20' a ritmo costante, zone Friel, zone personalizzate con ricalcolo
 - ⏳ Pulsante "Sincronizza ora"
 - ⏳ Backup cifrato verso l'OneDrive personale
 - 🔵 Da decidere con l'utente: modello AI locale (Ollama) dentro l'app al posto del copia-incolla

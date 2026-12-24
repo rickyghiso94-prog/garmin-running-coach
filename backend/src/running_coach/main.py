@@ -1,4 +1,4 @@
-"""Applicazione FastAPI: espone le API e serve il frontend compilato."""
+﻿"""Applicazione FastAPI: espone le API e serve il frontend compilato."""
 
 from pathlib import Path
 
@@ -7,9 +7,11 @@ from fastapi.staticfiles import StaticFiles
 
 from running_coach import __version__
 from running_coach.api.activities import router as activities_router
+from running_coach.api.settings import router as settings_router
 
 app = FastAPI(title="Running Coach", version=__version__)
 app.include_router(activities_router)
+app.include_router(settings_router)
 
 
 @app.get("/api/health")

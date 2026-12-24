@@ -21,6 +21,7 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
+from running_coach import settings_store
 from running_coach.db.models import (
     Activity,
     ActivityFeedback,
@@ -122,7 +123,9 @@ def sync_activities(
         zones_raw = provider.get_hr_zones()
         save_raw(session, provider.name, "hr_zones", "latest", zones_raw)
         session.commit()
-    zone_floors = mapping.running_zone_floors(zones_raw)
+        custom = settings_store.get(session, "custom_hr_zones")
+    # Le zone scelte dall'atleta (Impostazioni) hanno la precedenza su quelle di Garmin.
+    zone_floors = list(custom["floors"]) if custom and custom.get("floors") else mapping.running_zone_floors(zones_raw)
 
     summaries = provider.list_activities(since, until)
     report.activities_seen = len(summaries)
