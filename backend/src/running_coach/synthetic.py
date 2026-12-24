@@ -7,6 +7,8 @@ come tale ovunque venga mostrato.
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
+
 import numpy as np
 
 from running_coach.analytics.streams import RunStream
@@ -37,6 +39,58 @@ def steady_run(
         hr = hr + rng.normal(0, noise * 10, duration_s)
     distance = np.concatenate(([0.0], np.cumsum(speed[:-1])))
     return RunStream(t=t, distance=distance, speed=speed, heart_rate=hr, altitude=altitude)
+
+
+def encode_run_fit(stream: RunStream, start: datetime | None = None, lap_every_s: int = 1000) -> bytes:
+    """Scrive una corsa sintetica in un file FIT vero (FIT SDK ufficiale). Serve a testare il lettore."""
+    from garmin_fit_sdk import Encoder, Profile
+
+    mn = Profile["mesg_num"]
+    start = start or datetime(2026, 1, 10, 7, 0, 0, tzinfo=UTC)
+    enc = Encoder()
+    enc.write_mesg({"mesg_num": mn["FILE_ID"], "type": "activity", "manufacturer": "development",
+                    "product": 0, "serial_number": 1, "time_created": start})
+    n = len(stream.t)
+    lap_starts = list(range(0, n, lap_every_s))
+    for i in range(n):
+        rec = {
+            "mesg_num": mn["RECORD"],
+            "timestamp": start + timedelta(seconds=float(stream.t[i])),
+            "distance": float(stream.distance[i]),
+            "enhanced_speed": float(stream.speed[i]),
+            "heart_rate": int(round(float(stream.heart_rate[i]))),
+            "cadence": 85,
+            "fractional_cadence": 0.5,
+            "power": 250,
+            "vertical_oscillation": 85.0,
+            "stance_time": 240.0,
+            "step_length": 1050.0,
+        }
+        if stream.altitude is not None:
+            rec["enhanced_altitude"] = float(stream.altitude[i])
+        enc.write_mesg(rec)
+    for k, s in enumerate(lap_starts):
+        e = min(s + lap_every_s, n) - 1
+        enc.write_mesg({
+            "mesg_num": mn["LAP"],
+            "message_index": k,
+            "timestamp": start + timedelta(seconds=float(stream.t[e])),
+            "start_time": start + timedelta(seconds=float(stream.t[s])),
+            "total_timer_time": float(stream.t[e] - stream.t[s] + 1),
+            "total_elapsed_time": float(stream.t[e] - stream.t[s] + 1),
+            "total_distance": float(stream.distance[e] - stream.distance[s]),
+            "avg_heart_rate": int(round(float(np.mean(stream.heart_rate[s:e + 1])))),
+            "intensity": "active",
+        })
+    end = start + timedelta(seconds=float(stream.t[-1]))
+    enc.write_mesg({"mesg_num": mn["SESSION"], "timestamp": end, "start_time": start, "sport": "running",
+                    "sub_sport": "generic", "total_timer_time": float(stream.t[-1] + 1),
+                    "total_elapsed_time": float(stream.t[-1] + 1), "total_distance": float(stream.distance[-1]),
+                    "total_training_effect": 3.0, "num_laps": len(lap_starts), "first_lap_index": 0})
+    enc.write_mesg({"mesg_num": mn["ACTIVITY"], "timestamp": end, "num_sessions": 1,
+                    "type": "manual", "event": "activity", "event_type": "stop",
+                    "total_timer_time": float(stream.t[-1] + 1)})
+    return enc.close()
 
 
 def interval_run(reps: int = 6, work_s: int = 180, rest_s: int = 120, warmup_s: int = 900) -> RunStream:

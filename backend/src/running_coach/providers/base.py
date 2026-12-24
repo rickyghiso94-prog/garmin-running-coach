@@ -33,6 +33,14 @@ class DataProvider(Protocol):
         """File FIT originale dell'attività."""
         ...
 
+    def get_hr_zones(self) -> JsonValue:
+        """Zone di frequenza cardiaca configurate dall'atleta."""
+        ...
+
+    def close(self) -> None:
+        """Libera le connessioni."""
+        ...
+
     def get_wellness(self, start: date, end: date) -> dict[str, JsonValue]:
         """Dati giornalieri di benessere (HRV, sonno, FC a riposo, Body Battery…) per tipo."""
         ...
