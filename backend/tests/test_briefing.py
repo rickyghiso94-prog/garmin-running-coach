@@ -25,6 +25,13 @@ def test_briefing_endpoint(client) -> None:
                     "## Contesto: le 4 settimane prima", "## Cosa ti chiedo"):
         assert section in md
     assert "Maratona" in md and "Z2 130–144" in md
+    # Dettaglio per lap con target del piano, metri e dinamiche; dinamiche anche nei parziali al km
+    assert "## Dettaglio di ogni lap / segmento" in md
+    assert "| 1 | Corsa | — | 2997 | 16:40 | 5:33/km |" in md  # lap sintetici da 1000 s, senza step del piano
+    assert "## Parziali al km (con dinamiche di corsa)" in md and "| cadenza | passo cm | contatto |" in md
+    assert "| 250 |" in md  # potenza sintetica costante a 250 W
+    assert "## Tecnica: oggi contro le tue corse precedenti allo stesso passo" in md
+    assert "UN focus tecnico" in md
     # Minimizzazione: niente nome dell'attività (può contenere luoghi), niente orario, niente ID
     assert "Corsa sintetica" not in md
     assert "07:00" not in md

@@ -19,6 +19,7 @@ from running_coach.analytics.gap import grade_adjusted_speed, grade_from_altitud
 from running_coach.analytics.splits import km_splits
 from running_coach.api.deps import get_session
 from running_coach.briefing.run import build_run_briefing, training_context
+from running_coach.briefing.technique import lap_rows, technique_baseline
 from running_coach.db.models import Activity, DerivedActivity, SyncState
 from running_coach.ingest.streams_store import load_stream
 from running_coach.insights.labels import EASY_TE_LABELS, SPORT_LABELS, feel_label, pace, rpe_from_raw, te_label
@@ -237,11 +238,14 @@ def activity_briefing(activity_id: int, session: SessionDep) -> dict[str, Any]:
     if a.sport_group != "running":
         raise HTTPException(400, "Il briefing è disponibile solo per le corse")
     detail, (_payload, st) = _build_detail(session, a)
+    laps = lap_rows(a, st)
     text = build_run_briefing(
         detail,
         km_splits(st) if st is not None else [],
         training_context(session, a),
         settings_store.get(session, "goal_race"),
         date.today(),
+        laps=laps,
+        technique=technique_baseline(session, a, st, laps),
     )
     return {"markdown": text, "demo": bool(settings_store.get(session, "demo"))}

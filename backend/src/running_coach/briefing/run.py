@@ -17,6 +17,32 @@ from running_coach.db.models import Activity
 
 CONTEXT_DAYS = 28
 NA = "n/d"
+BASELINE_DAYS_TEXT = "90 giorni"
+STATUS_IT = {"in_target": "nel target", "faster": "più veloce", "slower": "più lento", "hr_above": "FC sopra",
+             "hr_below": "FC sotto", "no_target": "libero", "no_data": "n/d"}
+
+# Colonne delle dinamiche: chiave, intestazione breve, unità
+DYN_COLS = [
+    ("cadence_spm", "cadenza", "passi/min"),
+    ("step_cm", "passo cm", "cm"),
+    ("gct_ms", "contatto", "ms"),
+    ("gct_balance_pct", "bilanc. sx", "%"),
+    ("vo_cm", "osc. vert.", "cm"),
+    ("vr_pct", "rapp. vert.", "%"),
+    ("power_w", "potenza", "W"),
+]
+DYN_HEADER = " | ".join(name for _, name, _ in DYN_COLS)
+DYN_LEGEND = ("_Dinamiche: cadenza (passi/min), lunghezza del passo (cm), tempo di contatto al suolo (ms), "
+              "bilanciamento del contatto (% piede sinistro), oscillazione verticale (cm), rapporto verticale (%), "
+              "potenza Garmin (W)._")
+
+
+def _dyn_cells(row: dict[str, Any]) -> str:
+    return " | ".join(_v(row.get(key), "", 1) for key, _, _ in DYN_COLS)
+
+
+def _speed_pace(speed_ms: float | None) -> str:
+    return _pace(1000 / speed_ms) if speed_ms else NA
 
 
 def _hms(seconds: float | None) -> str:
@@ -72,6 +98,8 @@ def build_run_briefing(
     context: dict[str, Any],
     goal: dict[str, Any] | None,
     today: date,
+    laps: list[dict[str, Any]] | None = None,
+    technique: list[dict[str, Any]] | None = None,
 ) -> str:
     sm, fb, der, zones = detail["summary"], detail["feedback"], detail["derived"], detail["zones"]
     run_day = datetime.fromisoformat(detail["date"]).date()
@@ -138,13 +166,53 @@ def build_run_briefing(
 
     # Parziali
     if splits:
-        lines.append("## Parziali al km")
-        lines.append("| km | passo | FC | dislivello |")
-        lines.append("|---:|---:|---:|---:|")
+        lines.append("## Parziali al km (con dinamiche di corsa)")
+        lines.append(DYN_LEGEND)
+        lines.append("| km | passo | FC | disl. | " + DYN_HEADER + " |")
+        lines.append("|---:|---:|---:|---:|" + "---:|" * len(DYN_COLS))
         for s in splits:
             label = str(s["km"]) if s["distance_m"] >= 990 else f"{s['km']} ({s['distance_m']} m)"
             elev = NA if s["elev_delta_m"] is None else f"{s['elev_delta_m']:+d} m"
-            lines.append(f"| {label} | {_pace(s['pace_s_per_km'])} | {_v(s['avg_hr'])} | {elev} |")
+            lines.append(f"| {label} | {_pace(s['pace_s_per_km'])} | {_v(s['avg_hr'])} | {elev} | {_dyn_cells(s)} |")
+        lines.append("")
+
+    # Tutti i lap
+    if laps:
+        lines.append("## Dettaglio di ogni lap / segmento")
+        lines.append("| # | segmento | target | metri | tempo | passo | GAP | FC media | FC max | " + DYN_HEADER + " |")
+        lines.append("|---:|---|---|---:|---:|---:|---:|---:|---:|" + "---:|" * len(DYN_COLS))
+        for r in laps:
+            lines.append(
+                f"| {r['n']} | {r['segment']} | {r['target']} | {_v(r.get('distance_m'))} | "
+                f"{_hms(r.get('duration_s'))} | "
+                f"{_speed_pace(r.get('speed_ms'))} | {_speed_pace(r.get('gap_speed_ms'))} | {_v(r.get('avg_hr'))} | "
+                f"{_v(r.get('max_hr'))} | {_dyn_cells(r)} |"
+            )
+        lines.append("")
+
+    # Tecnica a parità di passo
+    if technique:
+        lines.append("## Tecnica: oggi contro le tue corse precedenti allo stesso passo")
+        lines.append(f"_Mediana delle corse degli ultimi {BASELINE_DAYS_TEXT} con almeno 2' a quel passo (±4%). "
+                     "Le dinamiche cambiano con il passo: questo è il confronto corretto._")
+        for t in technique:
+            lines.append(f"\n**{t['label'].capitalize()} ({t['pace']})**: "
+                         f"oggi {t['seconds_today'] // 60}′ a questo passo, "
+                         f"storico da {t['runs']} corse")
+            if all(v is None for v in t["baseline"].values()):
+                lines.append("Storico insufficiente a questo passo (servono almeno 3 corse precedenti): "
+                             "valuta solo l'andamento nei km e nei lap.")
+                continue
+            lines.append("| metrica | oggi | storico | differenza |")
+            lines.append("|---|---:|---:|---:|")
+            for key, name, unit in DYN_COLS:
+                today_v, base_v = t["today"].get(key), t["baseline"].get(key)
+                if today_v is None and base_v is None:
+                    continue
+                diff = NA if today_v is None or base_v is None else _v(round(today_v - base_v, 1), unit, 1)
+                if diff != NA and not diff.startswith("-"):
+                    diff = "+" + diff
+                lines.append(f"| {name} | {_v(today_v, unit, 1)} | {_v(base_v, unit, 1)} | {diff} |")
         lines.append("")
 
     # Piano vs eseguito
@@ -157,7 +225,7 @@ def build_run_briefing(
             seg = r["segment"] + (f" #{r['lap_number']}" if r.get("lap_number", 1) > 1 else "")
             dev = f" ({r['deviation_pct']:+.1f}%)".replace(".", ",") if r.get("deviation_pct") else ""
             lines.append(f"| {seg} | {r['target']} | {r.get('actual_pace') or NA} | {_v(r.get('actual_hr'))} | "
-                         f"{r['status'].replace('_', ' ')}{dev} |")
+                         f"{STATUS_IT.get(r['status'], r['status'])}{dev} |")
         if planned.get("missing_steps"):
             lines.append(f"\nStep del piano non eseguiti: {len(planned['missing_steps'])}")
         lines.append("")
@@ -182,10 +250,13 @@ def build_run_briefing(
         lines.append("")
 
     lines.append("## Cosa ti chiedo")
-    lines.append("1. Com'è andata rispetto allo scopo della seduta e al piano Garmin Coach?")
+    lines.append("Rispondi con la struttura delle istruzioni del Project. In particolare:")
+    lines.append("1. Com'è andata rispetto allo scopo della seduta e al piano Garmin Coach, segmento per segmento?")
     lines.append("2. Cosa dicono FC, deriva e passo sulla forma aerobica, tenendo conto dell'affidabilità dei dati?")
-    lines.append("3. C'è qualcosa da adattare nei prossimi giorni (intensità, recupero) senza stravolgere il piano?")
-    lines.append("4. Rispetto all'obiettivo di gara, questa corsa è coerente con il percorso?")
+    lines.append("3. Tecnica: cosa dicono le dinamiche (anche come cambiano con la fatica e rispetto allo storico "
+                 "a parità di passo)? Dammi UN focus tecnico con esercizi e dosaggio precisi.")
+    lines.append("4. Cosa adatto nei prossimi giorni (intensità, recupero) senza stravolgere il piano?")
+    lines.append("5. Rispetto all'obiettivo di gara, questa corsa è coerente con il percorso?")
     lines.append("")
     lines.append(f"_Briefing generato il {today:%d/%m/%Y}._")
     return "\n".join(lines)

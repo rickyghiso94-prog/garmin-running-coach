@@ -1,7 +1,7 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { IconCheck, IconCopy } from "./Icons";
 
-async function copyText(text: string): Promise<boolean> {
+export async function copyText(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
     return true;
@@ -18,10 +18,13 @@ async function copyText(text: string): Promise<boolean> {
 }
 
 /** Testo Markdown in sola lettura con pulsante "Copia". */
-export function CopyBox({ text, label = "Copia", maxHeight = 420 }: { text: string; label?: string; maxHeight?: number }) {
+export function CopyBox({ text, label = "Copia", maxHeight = 420, extra }: {
+  text: string; label?: string; maxHeight?: number; extra?: React.ReactNode;
+}) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="copybox">
+      <div className="actions">
       <button className={`btn ${copied ? "done" : "primary"}`} onClick={async () => {
         if (await copyText(text)) {
           setCopied(true);
@@ -30,6 +33,8 @@ export function CopyBox({ text, label = "Copia", maxHeight = 420 }: { text: stri
       }}>
         {copied ? <IconCheck /> : <IconCopy />} {copied ? "Copiato" : label}
       </button>
+      {extra}
+      </div>
       <pre style={{ maxHeight }}>{text}</pre>
     </div>
   );

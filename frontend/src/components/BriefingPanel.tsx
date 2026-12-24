@@ -1,7 +1,9 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { api } from "../api";
-import { CopyBox } from "./CopyBox";
+import { CopyBox, copyText } from "./CopyBox";
 import { IconChat } from "./Icons";
+
+const CLAUDE_URL = "https://claude.ai/projects";
 
 /** Prepara il briefing della corsa da incollare nel Claude Project personale. */
 export function BriefingPanel({ id }: { id: number }) {
@@ -37,7 +39,15 @@ export function BriefingPanel({ id }: { id: number }) {
       </div>
       {error && <p className="error">Errore: {error}</p>}
       {demo && text && <p className="warn-text small">Briefing di DATI SINTETICI: serve solo a provare il flusso.</p>}
-      {text && <CopyBox text={text} label="Copia briefing" />}
+      {text && (
+        <CopyBox text={text} label="Copia briefing" extra={
+          <button className="btn" onClick={async () => {
+            await copyText(text);
+            window.open(CLAUDE_URL, "_blank", "noopener,noreferrer");
+          }}>Copia e apri Claude</button>
+        } />
+      )}
+      {text && <p className="muted small">"Copia e apri Claude" apre i tuoi Project: entra in "Running Coach", apri una nuova chat e incolla (Ctrl+V).</p>}
     </div>
   );
 }

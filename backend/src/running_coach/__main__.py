@@ -80,6 +80,9 @@ def main(argv: list[str] | None = None) -> int:
     p_serve = sub.add_parser("serve", help="Avvia l'app su http://127.0.0.1:8765")
     p_serve.add_argument("--port", type=int, default=8765)
     p_serve.set_defaults(func=_cmd_serve)
+    from running_coach import cli_ops
+
+    cli_ops.register(sub)
     args = parser.parse_args(argv)
     if args.data_dir:
         os.environ["RUNNING_COACH_DATA_DIR"] = args.data_dir

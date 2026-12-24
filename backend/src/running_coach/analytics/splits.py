@@ -6,6 +6,7 @@ import math
 
 import numpy as np
 
+from running_coach.analytics.segments import dynamics
 from running_coach.analytics.streams import RunStream, sample_durations, weighted_mean
 
 MIN_LAST_SPLIT_M = 200.0  # l'ultimo parziale incompleto si riporta solo se è almeno di 200 m
@@ -39,5 +40,6 @@ def km_splits(st: RunStream) -> list[dict]:
             "avg_hr": None if math.isnan(hr) else round(hr),
             "elev_delta_m": (None if alts is None or np.isnan(alts[i:i + 2]).any()
                              else round(float(alts[i + 1] - alts[i]))),
+            **dynamics(st, mask, w),
         })
     return out
