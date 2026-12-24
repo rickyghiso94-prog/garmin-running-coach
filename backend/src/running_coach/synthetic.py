@@ -41,8 +41,19 @@ def steady_run(
     return RunStream(t=t, distance=distance, speed=speed, heart_rate=hr, altitude=altitude)
 
 
-def encode_run_fit(stream: RunStream, start: datetime | None = None, lap_every_s: int = 1000) -> bytes:
-    """Scrive una corsa sintetica in un file FIT vero (FIT SDK ufficiale). Serve a testare il lettore."""
+def encode_run_fit(
+    stream: RunStream,
+    start: datetime | None = None,
+    lap_every_s: int = 1000,
+    laps: list[tuple[int, int, str, int | None]] | None = None,
+    realistic: bool = False,
+) -> bytes:
+    """Scrive una corsa sintetica in un file FIT vero (FIT SDK ufficiale).
+
+    `laps`: lista di (indice inizio, indice fine incluso, intensità FIT, indice step del workout).
+    Senza `laps` si crea un lap ogni `lap_every_s` campioni. Con `realistic` cadenza, potenza e dinamiche
+    variano con la velocità; altrimenti sono costanti (utile nei test).
+    """
     from garmin_fit_sdk import Encoder, Profile
 
     mn = Profile["mesg_num"]
@@ -51,27 +62,28 @@ def encode_run_fit(stream: RunStream, start: datetime | None = None, lap_every_s
     enc.write_mesg({"mesg_num": mn["FILE_ID"], "type": "activity", "manufacturer": "development",
                     "product": 0, "serial_number": 1, "time_created": start})
     n = len(stream.t)
-    lap_starts = list(range(0, n, lap_every_s))
+    if laps is None:
+        laps = [(s, min(s + lap_every_s, n) - 1, "active", None) for s in range(0, n, lap_every_s)]
     for i in range(n):
+        v = float(stream.speed[i])
         rec = {
             "mesg_num": mn["RECORD"],
             "timestamp": start + timedelta(seconds=float(stream.t[i])),
             "distance": float(stream.distance[i]),
-            "enhanced_speed": float(stream.speed[i]),
+            "enhanced_speed": v,
             "heart_rate": int(round(float(stream.heart_rate[i]))),
-            "cadence": 85,
+            "cadence": int(78 + 2.2 * v) if realistic else 85,
             "fractional_cadence": 0.5,
-            "power": 250,
-            "vertical_oscillation": 85.0,
-            "stance_time": 240.0,
-            "step_length": 1050.0,
+            "power": int(75 * v + 15) if realistic else 250,
+            "vertical_oscillation": (92 - 2.5 * v) if realistic else 85.0,
+            "stance_time": (300 - 22 * v) if realistic else 240.0,
+            "step_length": (v * 60 / (2 * (78 + 2.2 * v + 0.5)) * 1000) if realistic else 1050.0,
         }
         if stream.altitude is not None:
             rec["enhanced_altitude"] = float(stream.altitude[i])
         enc.write_mesg(rec)
-    for k, s in enumerate(lap_starts):
-        e = min(s + lap_every_s, n) - 1
-        enc.write_mesg({
+    for k, (s, e, intensity, step) in enumerate(laps):
+        lap = {
             "mesg_num": mn["LAP"],
             "message_index": k,
             "timestamp": start + timedelta(seconds=float(stream.t[e])),
@@ -79,14 +91,19 @@ def encode_run_fit(stream: RunStream, start: datetime | None = None, lap_every_s
             "total_timer_time": float(stream.t[e] - stream.t[s] + 1),
             "total_elapsed_time": float(stream.t[e] - stream.t[s] + 1),
             "total_distance": float(stream.distance[e] - stream.distance[s]),
+            "enhanced_avg_speed": float(np.mean(stream.speed[s:e + 1])),
             "avg_heart_rate": int(round(float(np.mean(stream.heart_rate[s:e + 1])))),
-            "intensity": "active",
-        })
+            "max_heart_rate": int(round(float(np.max(stream.heart_rate[s:e + 1])))),
+            "intensity": intensity,
+        }
+        if step is not None:
+            lap["wkt_step_index"] = step
+        enc.write_mesg(lap)
     end = start + timedelta(seconds=float(stream.t[-1]))
     enc.write_mesg({"mesg_num": mn["SESSION"], "timestamp": end, "start_time": start, "sport": "running",
                     "sub_sport": "generic", "total_timer_time": float(stream.t[-1] + 1),
                     "total_elapsed_time": float(stream.t[-1] + 1), "total_distance": float(stream.distance[-1]),
-                    "total_training_effect": 3.0, "num_laps": len(lap_starts), "first_lap_index": 0})
+                    "total_training_effect": 3.0, "num_laps": len(laps), "first_lap_index": 0})
     enc.write_mesg({"mesg_num": mn["ACTIVITY"], "timestamp": end, "num_sessions": 1,
                     "type": "manual", "event": "activity", "event_type": "stop",
                     "total_timer_time": float(stream.t[-1] + 1)})

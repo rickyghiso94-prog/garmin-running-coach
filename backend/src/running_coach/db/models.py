@@ -19,6 +19,16 @@ class Base(DeclarativeBase):
     pass
 
 
+class Setting(Base):
+    """Impostazioni dell'atleta (obiettivo gara, zone personalizzate…), valore JSON per chiave."""
+
+    __tablename__ = "setting"
+
+    key: Mapped[str] = mapped_column(String(80), primary_key=True)
+    value: Mapped[Any] = mapped_column(JSON)
+    updated_at: Mapped[datetime] = mapped_column(DateTime)
+
+
 class RawPayload(Base):
     """Ultima risposta grezza di un provider per (endpoint, chiave). Permette di riprocessare tutto."""
 

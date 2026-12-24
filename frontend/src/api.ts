@@ -15,6 +15,23 @@ export interface ActivityItem {
   workout: string | null;
   compliance: number | null;
   decoupling_pct: number | null;
+  zone_seconds: Record<string, number> | null;
+  elevation_gain_m: number | null;
+}
+
+export interface GoalRace {
+  name: string;
+  date: string;
+  distance_km: number;
+  target_time_s: number;
+}
+
+export interface Status {
+  demo: boolean;
+  goal_race: GoalRace | null;
+  activities: number;
+  last_sync: string | null;
+  last_error: string | null;
 }
 
 export interface Insight {
@@ -30,6 +47,10 @@ export interface PlannedRow {
   lap_number: number;
   segment: string;
   target: string;
+  target_type: string;
+  target_low: number | null;
+  target_high: number | null;
+  actual_speed_ms: number | null;
   actual_pace: string | null;
   actual_hr: number | null;
   status: string;
@@ -84,7 +105,7 @@ async function get<T>(path: string): Promise<T> {
 }
 
 export const api = {
-  status: () => get<{ activities: number; last_sync: string | null; last_error: string | null }>("/api/status"),
+  status: () => get<Status>("/api/status"),
   activities: (group?: string, limit = 200) =>
     get<{ total: number; items: ActivityItem[] }>(
       `/api/activities?limit=${limit}${group ? `&group=${encodeURIComponent(group)}` : ""}`,

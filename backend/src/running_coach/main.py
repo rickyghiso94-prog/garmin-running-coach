@@ -23,11 +23,11 @@ if _FRONTEND_DIST.is_dir():
     app.mount("/", StaticFiles(directory=_FRONTEND_DIST, html=True), name="frontend")
 
 
-def run() -> None:
+def run(port: int = 8765) -> None:
     """Avvio locale. Ascolta solo su localhost finché non si decide l'hosting (fase 4)."""
     import uvicorn
 
-    uvicorn.run("running_coach.main:app", host="127.0.0.1", port=8765, reload=False)
+    uvicorn.run("running_coach.main:app", host="127.0.0.1", port=port, reload=False)
 
 
 if __name__ == "__main__":

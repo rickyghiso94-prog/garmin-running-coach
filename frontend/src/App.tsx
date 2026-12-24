@@ -1,19 +1,24 @@
-import { useEffect, useState } from "react";
-import { api } from "./api";
+﻿import { useEffect, useState, type ReactNode } from "react";
+import { api, type Status } from "./api";
+import {
+  IconChart, IconChat, IconDashboard, IconFlag, IconGear, IconHeart, IconList, IconRun, IconSwap,
+} from "./components/Icons";
 import { Activities } from "./pages/Activities";
 import { ActivityDetail } from "./pages/ActivityDetail";
+import { duration } from "./format";
 
 // Sezioni del brief. `phase` indica in quale fase della roadmap diventano disponibili.
-const SECTIONS = [
-  { id: "dashboard", label: "Dashboard", phase: 2 },
-  { id: "attivita", label: "Attività", phase: 1 },
-  { id: "performance", label: "Performance", phase: 2 },
-  { id: "recupero", label: "Recupero", phase: 2 },
-  { id: "coach", label: "Coach", phase: 1 },
-  { id: "override", label: "Training Override", phase: 3 },
-  { id: "previsioni", label: "Race Predictor", phase: 3 },
-  { id: "impostazioni", label: "Impostazioni", phase: 1 },
-] as const;
+const SECTIONS: { id: string; label: string; phase: number; icon: ReactNode }[] = [
+  { id: "dashboard", label: "Dashboard", phase: 2, icon: <IconDashboard /> },
+  { id: "attivita", label: "Attività", phase: 1, icon: <IconList /> },
+  { id: "performance", label: "Performance", phase: 2, icon: <IconChart /> },
+  { id: "recupero", label: "Recupero", phase: 2, icon: <IconHeart /> },
+  { id: "coach", label: "Coach", phase: 1, icon: <IconChat /> },
+  { id: "override", label: "Training Override", phase: 3, icon: <IconSwap /> },
+  { id: "previsioni", label: "Race Predictor", phase: 3, icon: <IconFlag /> },
+  { id: "impostazioni", label: "Impostazioni", phase: 1, icon: <IconGear /> },
+];
+const AVAILABLE = new Set(["attivita"]);
 
 type Route = { section: string; id?: number };
 
@@ -22,23 +27,37 @@ function parseHash(): Route {
   return { section: section || "attivita", id: id ? Number(id) : undefined };
 }
 
+function GoalCard({ status }: { status: Status | null }) {
+  const g = status?.goal_race;
+  if (!g) return null;
+  const days = Math.ceil((new Date(g.date).getTime() - Date.now()) / 86_400_000);
+  const pace = g.target_time_s / g.distance_km;
+  return (
+    <div className="goal">
+      <div className="goal-label">Obiettivo</div>
+      <div className="goal-name">{g.name}</div>
+      <div className="goal-days"><strong>{days}</strong> giorni</div>
+      <div className="goal-target">{duration(g.target_time_s)} · {Math.floor(pace / 60)}:{String(Math.floor(pace % 60)).padStart(2, "0")}/km</div>
+    </div>
+  );
+}
+
 export default function App() {
   const [route, setRoute] = useState<Route>(parseHash);
-  const [status, setStatus] = useState<string>("");
+  const [status, setStatus] = useState<Status | null>(null);
+  const [statusError, setStatusError] = useState(false);
 
   useEffect(() => {
-    const onHash = () => setRoute(parseHash());
+    const onHash = () => {
+      setRoute(parseHash());
+      window.scrollTo(0, 0);
+    };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
   useEffect(() => {
-    api
-      .status()
-      .then((s) =>
-        setStatus(s.last_sync ? `Ultima sync ${new Date(s.last_sync).toLocaleString("it-IT")}` : "Mai sincronizzato"),
-      )
-      .catch(() => setStatus("Backend non raggiungibile"));
+    api.status().then(setStatus).catch(() => setStatusError(true));
   }, []);
 
   const go = (hash: string) => (window.location.hash = hash);
@@ -51,25 +70,44 @@ export default function App() {
     content = <Activities onOpen={(id) => go(`#/attivita/${id}`)} />;
   } else {
     content = (
-      <>
+      <div className="empty">
+        <div className="empty-icon">{section.icon}</div>
         <h1>{section.label}</h1>
-        <p className="muted">In arrivo nella fase {section.phase}.</p>
-      </>
+        <p className="muted">In arrivo nella fase {section.phase} della roadmap.</p>
+      </div>
     );
   }
 
   return (
     <div className="layout">
       <nav className="nav">
-        <div className="brand">Running Coach</div>
+        <div className="brand">
+          <span className="brand-mark"><IconRun size={18} /></span>
+          <span>Running Coach</span>
+        </div>
         {SECTIONS.map((s) => (
-          <button key={s.id} className={s.id === section.id ? "active" : ""} onClick={() => go(`#/${s.id}`)}>
-            {s.label}
+          <button key={s.id} className={`nav-item ${s.id === section.id ? "active" : ""} ${AVAILABLE.has(s.id) ? "" : "soon"}`}
+            onClick={() => go(`#/${s.id}`)}>
+            {s.icon}
+            <span>{s.label}</span>
+            {!AVAILABLE.has(s.id) && <em>F{s.phase}</em>}
           </button>
         ))}
-        <div className="nav-foot muted small">{status}</div>
+        <div className="nav-foot">
+          <GoalCard status={status} />
+          <div className="sync muted small">
+            {statusError ? "Backend non raggiungibile" : status?.last_sync
+              ? `Sync ${new Date(status.last_sync).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`
+              : "Mai sincronizzato"}
+          </div>
+        </div>
       </nav>
-      <main className="content">{content}</main>
+      <main className="content">
+        {status?.demo && (
+          <div className="demo-banner">DATI SINTETICI · modalità demo: nessuno di questi dati è reale</div>
+        )}
+        {content}
+      </main>
     </div>
   );
 }

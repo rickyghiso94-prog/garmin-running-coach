@@ -1,6 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+﻿import { useEffect, useMemo, useState } from "react";
 import { api, type ActivityDetail as Detail, type StreamData } from "../api";
 import { Chart, type ChartOption } from "../components/Chart";
+import { IconAlert, IconCheck, IconInfo, SportIcon } from "../components/Icons";
+import { TargetBand } from "../components/TargetBand";
+import { ZONE_COLORS as ZC, ZoneBar } from "../components/ZoneBar";
 import { dateLong, duration, num, paceLabel, paceMinPerKm, smooth, time } from "../format";
 
 const STATUS: Record<string, { label: string; cls: string }> = {
@@ -13,13 +16,13 @@ const STATUS: Record<string, { label: string; cls: string }> = {
   no_data: { label: "n/d", cls: "neutral" },
 };
 
-const ZONE_COLORS = ["#64748b", "#38bdf8", "#22c55e", "#eab308", "#f97316", "#ef4444"];
+const ZONE_COLORS = ["Z0", "Z1", "Z2", "Z3", "Z4", "Z5"].map((z) => ZC[z]);
 
-const axisBase = { axisLine: { lineStyle: { color: "#475569" } }, splitLine: { lineStyle: { color: "#1e293b" } } };
+const axisBase = { axisLine: { lineStyle: { color: "#3a4150" } }, axisLabel: { color: "#8b93a3" }, splitLine: { lineStyle: { color: "#222834" } } };
 
 function distanceAxis(s: StreamData) {
   return { type: "category" as const, data: s.distance_km.map((d) => (d == null ? "" : d.toFixed(2))), name: "km",
-    axisLabel: { interval: Math.ceil(s.distance_km.length / 8) }, ...axisBase };
+    ...axisBase, axisLabel: { color: "#8b93a3", interval: Math.ceil(s.distance_km.length / 8) } };
 }
 
 function paceHrOption(s: StreamData): ChartOption {
@@ -29,12 +32,12 @@ function paceHrOption(s: StreamData): ChartOption {
   const p = (q: number) => values[Math.floor(q * (values.length - 1))] ?? 5;
   return {
     tooltip: { trigger: "axis", valueFormatter: (v: unknown) => (typeof v === "number" ? v.toFixed(2) : "—") },
-    legend: { data: ["Passo", "Passo corretto (GAP)", "FC"], textStyle: { color: "#cbd5e1" } },
+    legend: { data: ["Passo", "Passo corretto (GAP)", "FC"], textStyle: { color: "#aeb5c2" }, top: 0, icon: "roundRect", itemWidth: 12, itemHeight: 4 },
     grid: { left: 50, right: 50, top: 40, bottom: 50 },
     xAxis: distanceAxis(s),
     yAxis: [
       { type: "value", name: "min/km", inverse: true, min: Math.floor(p(0.02) * 2) / 2, max: Math.ceil(p(0.98) * 2) / 2,
-        axisLabel: { formatter: (v: number) => paceLabel(v) }, ...axisBase },
+        ...axisBase, axisLabel: { color: "#8b93a3", formatter: (v: number) => paceLabel(v) } },
       { type: "value", name: "bpm", scale: true, ...axisBase, splitLine: { show: false } },
     ],
     dataZoom: [{ type: "inside" }, { type: "slider", height: 16, bottom: 8 }],
@@ -50,11 +53,11 @@ function lineOption(s: StreamData, series: { name: string; data?: (number | null
   const present = series.filter((x) => x.data && x.data.some((v) => v != null));
   return {
     tooltip: { trigger: "axis" },
-    legend: { data: present.map((x) => x.name), textStyle: { color: "#cbd5e1" } },
+    legend: { data: present.map((x) => x.name), textStyle: { color: "#aeb5c2" }, top: 0, icon: "roundRect", itemWidth: 12, itemHeight: 4 },
     grid: { left: 50, right: 50, top: 40, bottom: 30 },
     xAxis: distanceAxis(s),
     yAxis: present.slice(0, 2).map((x, i) => ({ type: "value", name: x.unit, scale: true, ...axisBase,
-      splitLine: { show: i === 0, lineStyle: { color: "#1e293b" } } })),
+      splitLine: { show: i === 0, lineStyle: { color: "#222834" } } })),
     series: present.map((x, i) => ({ name: x.name, type: "line", yAxisIndex: Math.min(i, 1), data: smooth(x.data!, 9),
       showSymbol: false, lineStyle: { width: 1.3 }, color: x.color })),
   };
@@ -116,40 +119,52 @@ export function ActivityDetail({ id, onBack }: { id: number; onBack: () => void 
   if (error) return <p className="error">Errore: {error}</p>;
   if (!d) return <p className="muted">Caricamento…</p>;
   const sm = d.summary;
+  const isRun = d.sport_group === "running";
 
   return (
     <section>
       <button className="back" onClick={onBack}>← Attività</button>
-      <header className="page-head detail-head">
-        <div>
-          <h1>{d.workout ?? d.name ?? d.sport}</h1>
-          <p className="muted">
-            {dateLong(d.date)} · {time(d.date)} · {d.sport}
-            {d.te_label && <span className="tag">{d.te_label}</span>}
-          </p>
+      <header className="hero">
+        <div className="hero-top">
+          <span className={`act-icon big ${d.sport_group}`}><SportIcon group={d.sport_group} size={26} /></span>
+          <div>
+            <h1>{d.workout ?? d.name ?? d.sport}</h1>
+            <p className="muted">
+              {dateLong(d.date)} · {time(d.date)} · {d.sport}
+              {d.te_label && <span className="tag">{d.te_label}</span>}
+            </p>
+          </div>
         </div>
+        <div className="hero-stats">
+          {d.distance_km != null && <div><strong>{num(d.distance_km, 2)}</strong><span>km</span></div>}
+          <div><strong>{duration(d.duration_s)}</strong><span>tempo</span></div>
+          {d.pace && <div><strong>{d.pace.replace("/km", "")}</strong><span>passo /km{sm.gap_pace ? ` · GAP ${String(sm.gap_pace).replace("/km", "")}` : ""}</span></div>}
+          {d.avg_hr != null && <div><strong>{d.avg_hr}</strong><span>bpm medi{sm.max_hr ? ` · max ${Math.round(Number(sm.max_hr))}` : ""}</span></div>}
+        </div>
+        <ZoneBar seconds={d.zones.seconds} height={8} />
       </header>
 
       <div className="kpis">
-        <Kpi label="Distanza" value={num(d.distance_km, 2, "km")} />
-        <Kpi label="Tempo" value={duration(d.duration_s)} />
-        <Kpi label="Passo medio" value={d.pace ?? "—"} hint={sm.gap_pace ? `GAP ${sm.gap_pace}` : undefined} />
-        <Kpi label="FC media" value={num(d.avg_hr, 0, "bpm")} hint={sm.max_hr ? `max ${num(sm.max_hr)}` : undefined} />
         <Kpi label="Carico" value={num(d.training_load)} hint="Garmin" />
         <Kpi label="Training Effect" value={`${num(sm.aerobic_te, 1)} / ${num(sm.anaerobic_te, 1)}`} hint="aerobico / anaerobico" />
-        <Kpi label="RPE" value={d.feedback.rpe != null ? `${d.feedback.rpe}/10` : "—"} hint={d.feedback.feel ?? undefined} />
-        <Kpi label="Decoupling" value={d.derived.decoupling_pct != null ? `${num(d.derived.decoupling_pct, 1)}%` : "n/v"}
-          hint={d.derived.decoupling_reliability ?? undefined} />
-        <Kpi label="Efficiency Factor" value={num(d.derived.efficiency_factor, 3)} hint={d.derived.ef_reliability ?? undefined} />
+        {d.feedback.rpe != null && <Kpi label="RPE" value={d.feedback.rpe != null ? `${d.feedback.rpe}/10` : "—"} hint={d.feedback.feel ?? undefined} />}
+        {isRun && <Kpi label="Decoupling" value={d.derived.decoupling_pct != null ? `${num(d.derived.decoupling_pct, 1)}%` : "n/v"}
+          hint={d.derived.decoupling_reliability ?? undefined} />}
+        {isRun && <Kpi label="Efficiency Factor" value={num(d.derived.efficiency_factor, 3)} hint={d.derived.ef_reliability ?? undefined} />}
       </div>
 
       {d.insights.length > 0 && (
         <div className="insights">
           {d.insights.map((i) => (
             <article key={i.title} className={`insight ${i.level}`}>
-              <h3>{i.title}</h3>
-              <p>{i.text}</p>
-              <span className="reliability">affidabilità {i.reliability}</span>
+              <span className="insight-icon">
+                {i.level === "positive" ? <IconCheck /> : i.level === "attention" ? <IconAlert /> : <IconInfo />}
+              </span>
+              <div>
+                <h3>{i.title}</h3>
+                <p>{i.text}</p>
+                <span className="reliability">affidabilità {i.reliability}</span>
+              </div>
             </article>
           ))}
         </div>
@@ -175,12 +190,18 @@ export function ActivityDetail({ id, onBack }: { id: number; onBack: () => void 
         <div className="panel">
           <h2>Pianificato vs eseguito · {d.planned.name}</h2>
           <table>
-            <thead><tr><th>Segmento</th><th>Target</th><th>Eseguito</th><th>FC</th><th>Esito</th><th>Durata</th></tr></thead>
+            <thead><tr><th>Segmento</th><th>Target</th><th className="band-col">Dove sei finito</th><th>Eseguito</th><th>FC</th><th>Esito</th><th>Durata</th></tr></thead>
             <tbody>
               {d.planned.rows.map((r, idx) => (
                 <tr key={idx}>
                   <td>{r.segment}{r.lap_number > 1 ? ` #${r.lap_number}` : ""}</td>
                   <td>{r.target}</td>
+                  <td className="band-col">
+                    {r.target_low != null && r.target_high != null && (r.target_type === "SPEED" || r.target_type === "HEART_RATE") && (
+                      <TargetBand low={r.target_low} high={r.target_high} ok={r.status === "in_target"}
+                        actual={r.target_type === "SPEED" ? r.actual_speed_ms : r.actual_hr} />
+                    )}
+                  </td>
                   <td>{r.actual_pace ?? "—"}</td>
                   <td>{r.actual_hr ?? "—"}</td>
                   <td>
@@ -222,7 +243,7 @@ export function ActivityDetail({ id, onBack }: { id: number; onBack: () => void 
         </div>
       )}
 
-      <div className="panel">
+      {isRun && <div className="panel">
         <h2>Dinamiche medie</h2>
         <div className="kpis compact">
           <Kpi label="Cadenza" value={num(sm.avg_cadence_spm, 0, "passi/min")} />
@@ -232,7 +253,7 @@ export function ActivityDetail({ id, onBack }: { id: number; onBack: () => void 
           <Kpi label="Rapporto verticale" value={num(sm.avg_vertical_ratio_pct, 1, "%")} />
           <Kpi label="Potenza" value={num(sm.avg_power_w, 0, "W")} hint="algoritmo Garmin: solo trend" />
         </div>
-      </div>
+      </div>}
     </section>
   );
 }

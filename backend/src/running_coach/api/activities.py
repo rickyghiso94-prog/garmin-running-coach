@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from running_coach import settings_store
 from running_coach.analytics.aerobic import aerobic_decoupling
 from running_coach.analytics.compliance import LapActual, compare_workout, missing_steps
 from running_coach.analytics.gap import grade_adjusted_speed, grade_from_altitude
@@ -55,6 +56,8 @@ def _list_item(a: Activity) -> dict[str, Any]:
         "workout": a.planned_workout.name if a.planned_workout else None,
         "compliance": a.feedback.compliance_score if a.feedback else None,
         "decoupling_pct": d.decoupling_pct if d else None,
+        "zone_seconds": d.hr_zone_seconds if d else None,
+        "elevation_gain_m": a.elevation_gain_m,
     }
 
 
@@ -62,6 +65,8 @@ def _list_item(a: Activity) -> dict[str, Any]:
 def status(session: SessionDep) -> dict[str, Any]:
     state = session.get(SyncState, "activities")
     return {
+        "demo": bool(settings_store.get(session, "demo")),
+        "goal_race": settings_store.get(session, "goal_race"),
         "activities": session.scalar(select(func.count()).select_from(Activity)),
         "last_sync": state.last_success_at.isoformat() if state and state.last_success_at else None,
         "last_error": state.last_error if state else None,
