@@ -1,4 +1,4 @@
-﻿"""Recupero, carico e performance: aggrega DB e analytics per le pagine e i briefing."""
+"""Recupero, carico e performance: aggrega DB e analytics per le pagine e i briefing."""
 
 from __future__ import annotations
 
@@ -91,57 +91,75 @@ def _week_start(d: date) -> date:
     return d - timedelta(days=d.weekday())
 
 
-def weekly_stats(session: Session, today: date, weeks: int) -> list[dict[str, Any]]:
-    """Per settimana (da lunedì): volume, carico, distribuzione d'intensità, EF e dinamiche delle corse facili."""
-    first = _week_start(today) - timedelta(weeks=weeks - 1)
-    acts = session.execute(
+def _activities_since(session: Session, first: date) -> list[tuple[Activity, DerivedActivity | None]]:
+    return [tuple(r) for r in session.execute(
         select(Activity, DerivedActivity)
         .outerjoin(DerivedActivity, DerivedActivity.activity_id == Activity.id)
         .where(Activity.start_time_local >= datetime.combine(first, datetime.min.time()))
-    ).all()
-    buckets: dict[date, dict[str, Any]] = {}
-    for i in range(weeks):
-        ws = first + timedelta(weeks=i)
-        buckets[ws] = {"week": ws.isoformat(), "km": 0.0, "runs": 0, "time_s": 0.0, "load": 0.0, "other": 0,
-                       "z_low_s": 0.0, "z_mid_s": 0.0, "z_high_s": 0.0, "_ef": [], "_cad": [], "_gct": [], "_long": 0.0}
-    for a, d in acts:
+        .order_by(Activity.start_time_local)
+    ).all()]
+
+
+def _bucket(label: str) -> dict[str, Any]:
+    return {"week": label, "km": 0.0, "runs": 0, "time_s": 0.0, "load": 0.0, "other": 0,
+            "z_low_s": 0.0, "z_mid_s": 0.0, "z_high_s": 0.0, "_ef": [], "_cad": [], "_gct": [], "_long": 0.0}
+
+
+def window_stats(session: Session, start: date, end: date, label: str = "") -> dict[str, Any]:
+    """Come una riga di weekly_stats, ma su una finestra qualsiasi [start, end] (estremi inclusi)."""
+    b = _bucket(label or start.isoformat())
+    for a, d in _activities_since(session, start):
+        if _date(a.start_time_local) <= end:
+            _add(b, a, d)
+    return _finish(b)
+
+
+def weekly_stats(session: Session, today: date, weeks: int) -> list[dict[str, Any]]:
+    """Per settimana (da lunedì): volume, carico, distribuzione d'intensità, EF e dinamiche delle corse facili."""
+    first = _week_start(today) - timedelta(weeks=weeks - 1)
+    buckets = {first + timedelta(weeks=i): _bucket((first + timedelta(weeks=i)).isoformat()) for i in range(weeks)}
+    for a, d in _activities_since(session, first):
         b = buckets.get(_week_start(_date(a.start_time_local)))
-        if b is None:
-            continue
-        b["time_s"] += a.duration_s or 0
-        b["load"] += a.training_load or 0
-        if a.sport_group != "running":
-            b["other"] += 1
-            continue
-        b["runs"] += 1
-        km = (a.distance_m or 0) / 1000
-        b["km"] += km
-        b["_long"] = max(b["_long"], km)
-        z = (d.hr_zone_seconds if d else None) or {}
-        b["z_low_s"] += z.get("Z0", 0) + z.get("Z1", 0) + z.get("Z2", 0)
-        b["z_mid_s"] += z.get("Z3", 0)
-        b["z_high_s"] += z.get("Z4", 0) + z.get("Z5", 0)
-        if a.te_label in EASY_TE_LABELS:
-            if d and d.efficiency_factor and d.ef_reliability in ("alta", "media"):
-                b["_ef"].append(d.efficiency_factor)
-            if a.avg_cadence_spm:
-                b["_cad"].append(a.avg_cadence_spm)
-            if a.avg_gct_ms:
-                b["_gct"].append(a.avg_gct_ms)
-    out = []
-    for b in buckets.values():
-        zt = b["z_low_s"] + b["z_mid_s"] + b["z_high_s"]
-        out.append({
-            **{k: v for k, v in b.items() if not k.startswith("_")},
-            "km": round(b["km"], 1), "load": round(b["load"]), "longest_km": round(b["_long"], 1),
-            "z_low_pct": round(b["z_low_s"] / zt * 100) if zt else None,
-            "z_mid_pct": round(b["z_mid_s"] / zt * 100) if zt else None,
-            "z_high_pct": round(b["z_high_s"] / zt * 100) if zt else None,
-            "ef_easy": round(median(b["_ef"]), 3) if b["_ef"] else None,
-            "cadence_easy": round(median(b["_cad"])) if b["_cad"] else None,
-            "gct_easy": round(median(b["_gct"])) if b["_gct"] else None,
-        })
-    return out
+        if b is not None:
+            _add(b, a, d)
+    return [_finish(b) for b in buckets.values()]
+
+
+def _add(b: dict[str, Any], a: Activity, d: DerivedActivity | None) -> None:
+    b["time_s"] += a.duration_s or 0
+    b["load"] += a.training_load or 0
+    if a.sport_group != "running":
+        b["other"] += 1
+        return
+    b["runs"] += 1
+    km = (a.distance_m or 0) / 1000
+    b["km"] += km
+    b["_long"] = max(b["_long"], km)
+    z = (d.hr_zone_seconds if d else None) or {}
+    b["z_low_s"] += z.get("Z0", 0) + z.get("Z1", 0) + z.get("Z2", 0)
+    b["z_mid_s"] += z.get("Z3", 0)
+    b["z_high_s"] += z.get("Z4", 0) + z.get("Z5", 0)
+    if a.te_label in EASY_TE_LABELS:
+        if d and d.efficiency_factor and d.ef_reliability in ("alta", "media"):
+            b["_ef"].append(d.efficiency_factor)
+        if a.avg_cadence_spm:
+            b["_cad"].append(a.avg_cadence_spm)
+        if a.avg_gct_ms:
+            b["_gct"].append(a.avg_gct_ms)
+
+
+def _finish(b: dict[str, Any]) -> dict[str, Any]:
+    zt = b["z_low_s"] + b["z_mid_s"] + b["z_high_s"]
+    return {
+        **{k: v for k, v in b.items() if not k.startswith("_")},
+        "km": round(b["km"], 1), "load": round(b["load"]), "longest_km": round(b["_long"], 1),
+        "z_low_pct": round(b["z_low_s"] / zt * 100) if zt else None,
+        "z_mid_pct": round(b["z_mid_s"] / zt * 100) if zt else None,
+        "z_high_pct": round(b["z_high_s"] / zt * 100) if zt else None,
+        "ef_easy": round(median(b["_ef"]), 3) if b["_ef"] else None,
+        "cadence_easy": round(median(b["_cad"])) if b["_cad"] else None,
+        "gct_easy": round(median(b["_gct"])) if b["_gct"] else None,
+    }
 
 
 def vo2max_series(session: Session) -> list[dict[str, Any]]:
@@ -156,6 +174,8 @@ def performance(session: Session, today: date, days: int = 180) -> dict[str, Any
     return {
         "load": series,
         "weeks": weekly_stats(session, today, weeks=max(1, days // 7)),
+        "last7": window_stats(session, today - timedelta(days=6), today),
+        "prev7": window_stats(session, today - timedelta(days=13), today - timedelta(days=7)),
         "vo2max": [v for v in vo2max_series(session) if v["day"] >= start.isoformat()],
         "history_days": (today - min(loads_by_day(session) or {today: 0})).days + 1,
         "notes": [

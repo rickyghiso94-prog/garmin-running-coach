@@ -1,4 +1,4 @@
-﻿"""Carico di allenamento: acuto (ATL), cronico (CTL), forma (TSB) e rapporto acuto/cronico.
+"""Carico di allenamento: acuto (ATL), cronico (CTL), forma (TSB) e rapporto acuto/cronico.
 
 Modello impulso-risposta di Banister nella forma esponenziale usata da TrainingPeaks:
     CTL_t = CTL_{t-1} + (carico_t − CTL_{t-1}) / 42      ATL_t = ATL_{t-1} + (carico_t − ATL_{t-1}) / 7
@@ -10,6 +10,12 @@ la scala è diversa dal TSS, quindi contano i rapporti e le tendenze, non i valo
 from __future__ import annotations
 
 from datetime import date, timedelta
+
+
+def _it(value: float, digits: int) -> str:
+    """Numero con la virgola decimale, per i testi in italiano."""
+    return f"{value:.{digits}f}".replace(".", ",")
+
 
 CTL_DAYS = 42
 ATL_DAYS = 7
@@ -55,9 +61,9 @@ def load_status(point: dict) -> tuple[str, str]:
         return "ok", "Storico di carico insufficiente per un giudizio."
     if acwr >= ACWR_HIGH:
         return "attention", (f"Carico dell'ultima settimana molto sopra la tua media "
-                             f"(rapporto acuto/cronico {acwr:.2f}).")
+                             f"(rapporto acuto/cronico {_it(acwr, 2)}).")
     if ctl > 0 and tsb / ctl <= TSB_DEEP_RATIO:
         return "attention", f"Fatica accumulata alta: forma {tsb:.0f} con carico cronico {ctl:.0f}."
     if acwr >= ACWR_WATCH:
-        return "watch", f"Carico in aumento rapido (rapporto acuto/cronico {acwr:.2f})."
-    return "ok", f"Carico in linea con quello abituale (rapporto acuto/cronico {acwr:.2f})."
+        return "watch", f"Carico in aumento rapido (rapporto acuto/cronico {_it(acwr, 2)})."
+    return "ok", f"Carico in linea con quello abituale (rapporto acuto/cronico {_it(acwr, 2)})."

@@ -1,4 +1,4 @@
-﻿"""Segnali di recupero rispetto alle baseline PERSONALI (HRV, FC a riposo, sonno).
+"""Segnali di recupero rispetto alle baseline PERSONALI (HRV, FC a riposo, sonno).
 
 Metodo per l'HRV (Plews, Altini): si confronta la media mobile di 7 giorni con la propria normalità,
 cioè la media dei 60 giorni precedenti ± 0,5 deviazioni standard (il "più piccolo cambiamento significativo").
@@ -9,6 +9,12 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 from statistics import mean, stdev
+
+
+def _it(value: float, digits: int) -> str:
+    """Numero con la virgola decimale, per i testi in italiano."""
+    return f"{value:.{digits}f}".replace(".", ",")
+
 
 BASELINE_DAYS = 60
 RHR_BASELINE_DAYS = 30
@@ -78,12 +84,13 @@ def sleep_assessment(sleep_s: dict[date, float], need_s: dict[date, float], day:
     res = {"last_h": round(last / 3600, 1), "avg3_h": round(avg3, 1),
            "need_h": round(need / 3600, 1) if need else None}
     if avg3 < SLEEP_SHORT_H:
-        return res | {"level": "attention", "text": f"Sonno corto: media {avg3:.1f} h nelle ultime 3 notti."}
+        return res | {"level": "attention", "text": f"Sonno corto: media {_it(avg3, 1)} h nelle ultime 3 notti."}
     if need and last < need * SLEEP_DEBT_RATIO:
         return res | {"level": "watch",
-                      "text": f"Ultima notte {last / 3600:.1f} h, sotto il fabbisogno stimato da Garmin "
-                              f"({need / 3600:.1f} h)."}
-    return res | {"level": "ok", "text": f"Sonno adeguato: {last / 3600:.1f} h stanotte, media 3 notti {avg3:.1f} h."}
+                      "text": f"Ultima notte {_it(last / 3600, 1)} h, sotto il fabbisogno stimato da Garmin "
+                              f"({_it(need / 3600, 1)} h)."}
+    return res | {"level": "ok",
+                  "text": f"Sonno adeguato: {_it(last / 3600, 1)} h stanotte, media 3 notti {_it(avg3, 1)} h."}
 
 
 def overall(levels: list[str]) -> tuple[str, str]:

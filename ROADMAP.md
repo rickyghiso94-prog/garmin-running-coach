@@ -36,11 +36,14 @@ Legenda: ✅ fatto · 🔄 in corso · ⏳ da fare · 🔵 dopo Milano
 - ✅ Briefing v2: dettaglio di ogni lap (metri, tempo, passo, GAP, FC, dinamiche), dinamiche per km, tecnica a parità di passo contro lo storico; istruzioni del Project con sezione Tecnica obbligatoria; pulsante "Copia e apri Claude"
 - ❌ Modello AI locale: scartato dall'utente (2026-12-24). L'analisi resta nel Claude Project personale (gratis con l'abbonamento); un'analisi automatica nell'app richiederebbe l'API a pagamento
 
-## Fase 2 · Recupero e Performance (fine gennaio) ⏳
-- Sync wellness (HRV, sonno, FC a riposo, Body Battery, stress, VO2 max)
-- Baseline personali, dashboard Recupero
-- Carico acuto e cronico e forma, distribuzione d'intensità, trend di EF e dinamiche per fascia di ritmo
-- Dashboard, briefing settimanale
+## Fase 2 · Recupero e Performance ✅ (2026-12-24)
+- ✅ Sync wellness (HRV, sonno, FC a riposo, Body Battery, stress, VO2 max) a blocchi di 28 giorni, anche nella sync giornaliera
+- ✅ Baseline personali (HRV 60 giorni ± 0,5 DS, FC riposo 30 giorni, sonno vs fabbisogno) e semaforo di prontezza con avvertenza "non diagnosi"
+- ✅ Pagina Recupero: HRV con fascia di normalità, FC a riposo, sonno, Body Battery e stress
+- ✅ Pagina Performance: CTL/ATL/TSB, volume settimanale, distribuzione d'intensità, EF e dinamiche delle corse facili, VO2 max
+- ✅ Dashboard (pagina iniziale): prontezza, ultimi 7 giorni contro i 7 precedenti, ultima corsa, km per settimana
+- ✅ Briefing settimanale per il Claude Project + sezione dedicata nelle istruzioni
+- ⏳ Trend delle dinamiche per fascia di ritmo (oggi: solo corse facili)
 
 ## Fase 3 · Verso Milano (metà febbraio) ⏳
 - Race Predictor (Riegel, VDOT, Tanda, confronto con il VO2 max): intervallo rispetto al target 3:30

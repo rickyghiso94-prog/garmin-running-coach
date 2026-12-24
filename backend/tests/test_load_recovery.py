@@ -87,3 +87,25 @@ def test_recovery_and_performance_api(client, db, fake_provider) -> None:
     week = next(w for w in p["weeks"] if w["runs"] > 0)
     assert week["km"] > 0 and week["z_low_pct"] is not None
     assert p["vo2max"]
+
+
+def test_weekly_briefing(client, db, fake_provider) -> None:
+    from sqlalchemy import func, select
+
+    from running_coach.briefing.weekly import build_weekly_briefing
+    from running_coach.db.models import Activity
+
+    with db() as s:
+        last = s.scalar(select(func.max(Activity.start_time_local))).date()
+    sync_wellness(db, fake_provider, since=last - timedelta(days=90), until=last)
+    with db() as s:
+        text = build_weekly_briefing(s, last)
+    for section in ("## Stato di oggi", "## Carico", "## Corse degli ultimi 7 giorni", "## Recupero giorno per giorno",
+                    "## Confronto con le 4 settimane precedenti", "UN focus tecnico"):
+        assert section in text
+    runs = text.split("## Corse degli ultimi 7 giorni (")[1]
+    assert not runs.startswith("0)")
+    assert "| Giorno | Allenamento | km |" in text and "| Oggi |" in text
+
+    r = client.get("/api/briefing/weekly").json()
+    assert r["markdown"].startswith("# Briefing settimanale") and "demo" in r

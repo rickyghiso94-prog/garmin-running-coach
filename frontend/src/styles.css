@@ -257,3 +257,34 @@ tbody tr:last-child td { border-bottom: 0; }
 .sync-btn.spinning svg { animation: spin 1s linear infinite; color: #ff8a5c; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .sync-msg { padding: 0 0.6rem; }
+
+/* ---------- Fase 2: prontezza, segnali, dashboard ---------- */
+.readiness { --c: var(--muted); background: linear-gradient(135deg, color-mix(in srgb, var(--c) 13%, var(--panel)) 0%, var(--panel) 60%);
+  border: 1px solid color-mix(in srgb, var(--c) 35%, var(--border)); border-radius: var(--radius); padding: 1.15rem 1.2rem; margin-bottom: 1rem; }
+.readiness.green { --c: var(--good); }
+.readiness.yellow { --c: var(--warn); }
+.readiness.red { --c: #f43f5e; }
+.readiness-head { display: flex; gap: 0.9rem; align-items: flex-start; margin-bottom: 0.9rem; }
+.readiness-head h2 { font-size: 1.35rem; color: #fff; margin: 0.15rem 0 0.25rem; }
+.readiness-head p { margin: 0; color: var(--text-2); font-size: 0.9rem; line-height: 1.45; max-width: 720px; }
+.readiness-dot { flex-shrink: 0; width: 14px; height: 14px; margin-top: 0.3rem; border-radius: 50%; background: var(--c);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--c) 22%, transparent); }
+.signals { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.55rem; margin-bottom: 0.7rem; }
+.signal { --c: var(--muted); display: flex; gap: 0.6rem; background: rgba(13, 16, 22, 0.55); border: 1px solid var(--border);
+  border-radius: 11px; padding: 0.6rem 0.7rem; }
+.signal.ok { --c: var(--good); }
+.signal.watch { --c: var(--warn); }
+.signal.attention { --c: #f43f5e; }
+.signal-icon { flex-shrink: 0; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; color: var(--c);
+  background: color-mix(in srgb, var(--c) 16%, transparent); }
+.signal-icon svg { width: 15px; height: 15px; }
+.signal strong { font-size: 0.82rem; color: #fff; }
+.signal p { margin: 0.15rem 0 0; font-size: 0.8rem; line-height: 1.4; color: var(--text-2); }
+.readiness > .muted { margin: 0; }
+.accent { color: var(--accent); }
+.last-run { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 0.6rem; width: 100%; cursor: pointer;
+  background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 0.8rem 0.9rem; }
+.last-run:hover { border-color: var(--border-strong); }
+.last-run-top { display: flex; justify-content: space-between; gap: 0.6rem; align-items: baseline; }
+.last-run-stats { display: flex; flex-wrap: wrap; gap: 1rem; color: var(--muted); font-size: 0.85rem; }
+.last-run-stats strong { color: #fff; font-size: 1.05rem; }

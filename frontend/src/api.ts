@@ -98,6 +98,38 @@ export interface ActivityDetail extends ActivityItem {
   stream: StreamData | null;
 }
 
+export type Level = "ok" | "watch" | "attention" | "na";
+
+export interface Signal { level: Level; text: string; [k: string]: unknown }
+
+export interface Readiness {
+  day: string;
+  stale: boolean;
+  color: "green" | "yellow" | "red" | "grey";
+  summary: string;
+  signals: { hrv: Signal; rhr: Signal; sleep: Signal; load: Signal & { atl?: number; ctl?: number; tsb?: number; acwr?: number | null } };
+  garmin: { hrv_status: string | null; body_battery_max: number | null; sleep_score: number | null };
+  disclaimer: string;
+}
+
+export interface RecoveryDay {
+  day: string; resting_hr: number | null; hrv: number | null; hrv_avg7: number | null; hrv_low: number | null;
+  hrv_high: number | null; hrv_status: string | null; sleep_h: number | null; sleep_need_h: number | null;
+  sleep_score: number | null; body_battery_max: number | null; stress: number | null;
+}
+
+export interface LoadPoint { day: string; load: number; atl: number; ctl: number; tsb: number; acwr: number | null; reliable: boolean }
+
+export interface WeekStats {
+  week: string; km: number; runs: number; time_s: number; load: number; other: number; longest_km: number;
+  z_low_pct: number | null; z_mid_pct: number | null; z_high_pct: number | null;
+  ef_easy: number | null; cadence_easy: number | null; gct_easy: number | null;
+}
+
+export interface Performance {
+  load: LoadPoint[]; weeks: WeekStats[]; last7: WeekStats; prev7: WeekStats; vo2max: { day: string; vo2max: number }[]; history_days: number; notes: string[];
+}
+
 export interface SyncState {
   running: boolean;
   started_at: string | null;
@@ -143,12 +175,15 @@ export const api = {
     ),
   activity: (id: number) => get<ActivityDetail>(`/api/activities/${id}`),
   briefing: (id: number) => get<{ markdown: string; demo: boolean }>(`/api/activities/${id}/briefing`),
+  weeklyBriefing: () => get<{ markdown: string; demo: boolean }>("/api/briefing/weekly"),
   coachInstructions: () => get<{ markdown: string }>("/api/coach/instructions"),
   syncState: () => get<SyncState>("/api/sync"),
   startSync: async () => {
     const r = await fetch("/api/sync", { method: "POST" });
     if (!r.ok && r.status !== 409) throw new Error(`${r.status} ${r.statusText}`);
   },
+  recovery: (days = 90) => get<{ readiness: Readiness; series: RecoveryDay[] }>(`/api/recovery?days=${days}`),
+  performance: (days = 180) => get<Performance>(`/api/performance?days=${days}`),
   hrZones: () => get<HrZonesState>("/api/settings/hr-zones"),
   setHrZones: (floors: number[] | null) => put<HrZonesState>("/api/settings/hr-zones", { floors }),
 };

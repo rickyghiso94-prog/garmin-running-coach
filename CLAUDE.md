@@ -39,7 +39,12 @@ docs/      brief, architettura, ricerche
 # Backend
 cd backend; .\.venv\Scripts\python.exe -m pytest -q
 cd backend; .\.venv\Scripts\python.exe -m ruff check src tests
-cd backend; .\.venv\Scripts\python.exe -m running_coach.main      # http://127.0.0.1:8765
+cd backend; .\.venv\Scripts\python.exe -m running_coach serve     # http://127.0.0.1:8765, dati reali
+cd backend; .\.venv\Scripts\python.exe -m running_coach --data-dir "$env:LOCALAPPDATA\garmin-running-coach-demo" serve --port 8766   # demo sintetica
+cd backend; .\.venv\Scripts\python.exe -m running_coach sync      # attività + benessere (HRV, sonno, FC riposo…)
+cd backend; .\.venv\Scripts\python.exe -m running_coach daily     # sync + backup cifrato (usato dall'attività pianificata delle 9:00)
+cd backend; .\.venv\Scripts\python.exe -m running_coach backup run|verify|restore   # backup init lo lancia SOLO l'utente
+cd backend; .\.venv\Scripts\python.exe -m running_coach schedule status
 
 # Frontend
 cd frontend; npm run dev      # sviluppo con proxy verso /api

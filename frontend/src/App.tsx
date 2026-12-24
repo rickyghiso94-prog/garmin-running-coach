@@ -6,6 +6,9 @@ import {
 import { Activities } from "./pages/Activities";
 import { ActivityDetail } from "./pages/ActivityDetail";
 import { Coach } from "./pages/Coach";
+import { Dashboard } from "./pages/Dashboard";
+import { PerformancePage } from "./pages/PerformancePage";
+import { Recovery } from "./pages/Recovery";
 import { Settings } from "./pages/Settings";
 import { duration } from "./format";
 
@@ -20,13 +23,13 @@ const SECTIONS: { id: string; label: string; phase: number; icon: ReactNode }[] 
   { id: "previsioni", label: "Race Predictor", phase: 3, icon: <IconFlag /> },
   { id: "impostazioni", label: "Impostazioni", phase: 1, icon: <IconGear /> },
 ];
-const AVAILABLE = new Set(["attivita", "coach", "impostazioni"]);
+const AVAILABLE = new Set(["dashboard", "attivita", "performance", "recupero", "coach", "impostazioni"]);
 
 type Route = { section: string; id?: number };
 
 function parseHash(): Route {
   const [section, id] = window.location.hash.replace(/^#\/?/, "").split("/");
-  return { section: section || "attivita", id: id ? Number(id) : undefined };
+  return { section: section || "dashboard", id: id ? Number(id) : undefined };
 }
 
 function GoalCard({ status }: { status: Status | null }) {
@@ -86,10 +89,16 @@ export default function App() {
   };
 
   const go = (hash: string) => (window.location.hash = hash);
-  const section = SECTIONS.find((s) => s.id === route.section) ?? SECTIONS[1];
+  const section = SECTIONS.find((s) => s.id === route.section) ?? SECTIONS[0];
 
   let content;
-  if (section.id === "attivita" && route.id) {
+  if (section.id === "dashboard") {
+    content = <Dashboard onOpen={(id) => go(`#/attivita/${id}`)} />;
+  } else if (section.id === "recupero") {
+    content = <Recovery />;
+  } else if (section.id === "performance") {
+    content = <PerformancePage />;
+  } else if (section.id === "attivita" && route.id) {
     content = <ActivityDetail id={route.id} onBack={() => go("#/attivita")} />;
   } else if (section.id === "attivita") {
     content = <Activities onOpen={(id) => go(`#/attivita/${id}`)} />;
