@@ -21,8 +21,10 @@ Legenda: ✅ fatto · 🔄 in corso · ⏳ da fare · 🔵 dopo Milano
   - 109 corse con workout Garmin Coach associato, 125 con RPE
   - decoupling valutabile su 42 corse; le altre sono brevi o a ripetute
 - ⏳ Attività pianificata in Windows per la sync automatica
-- ⏳ Elenco attività e pagina della corsa: ritmo/GAP, FC, potenza, dinamiche, zone, split
-- ⏳ Confronto tra pianificato (Garmin Coach) ed eseguito
+- ✅ Elenco attività e pagina della corsa: ritmo/GAP, FC, potenza, dinamiche, zone, lap (2026-12-24)
+- ✅ Confronto tra pianificato (Garmin Coach) ed eseguito, lap per lap, con tolleranza del 2%
+- ✅ Insight deterministici: decoupling, corse facili troppo intense, EF rispetto alla baseline, RPE rispetto al carico, aderenza al piano
+- 🔎 Da rivedere con l'utente: "corsa facile troppo intensa" scatta su 40 corse (schema reale o taratura delle zone?)
 - Insight deterministici e briefing della corsa per Claude
 - Istruzioni per il Progetto Claude personale
 - Backup cifrato verso l'OneDrive personale
