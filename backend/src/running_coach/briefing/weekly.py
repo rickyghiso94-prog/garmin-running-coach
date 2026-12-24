@@ -14,6 +14,7 @@ from running_coach import performance_service as ps
 from running_coach import settings_store, zones_service
 from running_coach.analytics.override import TYPE_LABELS
 from running_coach.briefing.run import NA, _hms, _pace, _v
+from running_coach.briefing.weekly_technique import technique_sections
 from running_coach.db.models import DailyWellness, DiaryEntry, OverrideDecision
 from running_coach.insights.labels import SPORT_LABELS, rpe_from_raw, te_label
 
@@ -159,6 +160,9 @@ def build_weekly_briefing(session: Session, today: date) -> str:
             f"{_v(w.sleep_need_s / 3600 if w.sleep_need_s else None, '', 1)} | {_v(w.sleep_score)} | "
             f"{_v(w.body_battery_max)} | {_v(w.stress_avg)} |")
     lines.append("")
+
+    # Tecnica: dinamiche di ogni corsa, fatica, lap, andamento allo stesso passo, osservazioni
+    lines.extend(technique_sections(session, start, today))
 
     # Diario e decisioni di override (solo se compilati)
     diary = {e.day: e for e in session.query(DiaryEntry).filter(DiaryEntry.day >= start, DiaryEntry.day <= today)}

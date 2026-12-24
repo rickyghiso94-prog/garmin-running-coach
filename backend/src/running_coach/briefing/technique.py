@@ -9,6 +9,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from running_coach.analytics import technique as tech
 from running_coach.analytics.segments import dynamics_at_speed, segment_stats
 from running_coach.analytics.streams import RunStream
 from running_coach.db.models import Activity, ActivityStream
@@ -104,3 +105,17 @@ def technique_baseline(session: Session, a: Activity, st: RunStream | None,
         out.append({"label": label, "pace": pace(speed), "seconds_today": round(secs), "runs": runs,
                     "today": today, "baseline": baseline})
     return out
+
+
+def run_technique(st: RunStream | None, baseline_rows: list[dict[str, Any]],
+                  whole_run: dict[str, Any]) -> dict[str, Any] | None:
+    """Lettura completa della tecnica della corsa: valori, fasce, confronto con lo storico, fatica."""
+    if st is None:
+        return None
+    ref = baseline_rows[0] if baseline_rows else None
+    today = ref["today"] if ref else whole_run
+    if not any(today.get(k) is not None for k in TECH_KEYS):
+        return None
+    result = tech.analyze(today, ref["baseline"] if ref else None, tech.fatigue_drift(st))
+    result["reference"] = {"pace": ref["pace"], "runs": ref["runs"]} if ref else None
+    return result

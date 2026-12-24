@@ -181,6 +181,18 @@ const post = <T,>(path: string, body?: unknown) => send<T>("POST", path, body);
 const patch = <T,>(path: string, body: unknown) => send<T>("PATCH", path, body);
 const get = <T,>(path: string) => send<T>("GET", path);
 
+// ---------- Tecnica di corsa ----------
+export interface TechMetric {
+  key: string; name: string; unit: string; digits: number; value: number; band: { index: number; label: string } | null;
+  baseline: number | null; vs_baseline_pct: number | null; fatigue_pct: number | null;
+  better: "higher" | "lower" | "balanced" | null; what: string; why: string;
+}
+export interface TechFinding { metric: string; level: "ok" | "watch" | "attention" | "info"; text: string }
+export interface Technique {
+  metrics: TechMetric[]; findings: TechFinding[]; reference: { pace: string; runs: number } | null;
+  drift: { speed_change_pct: number; comparable: boolean; hr_change: number | null } | null;
+}
+
 // ---------- Fase 3 ----------
 export interface PredMethod { id: string; name: string; time_s: number; note: string; detail: Record<string, number> }
 export interface RacePrediction {
@@ -221,6 +233,7 @@ export const api = {
     ),
   activity: (id: number) => get<ActivityDetail>(`/api/activities/${id}`),
   briefing: (id: number) => get<{ markdown: string; demo: boolean }>(`/api/activities/${id}/briefing`),
+  technique: (id: number) => get<{ technique: Technique | null }>(`/api/activities/${id}/technique`),
   weeklyBriefing: () => get<{ markdown: string; demo: boolean }>("/api/briefing/weekly"),
   coachInstructions: () => get<{ markdown: string }>("/api/coach/instructions"),
   syncState: () => get<SyncState>("/api/sync"),

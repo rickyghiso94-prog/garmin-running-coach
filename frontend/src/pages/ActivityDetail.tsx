@@ -4,6 +4,7 @@ import { BriefingPanel } from "../components/BriefingPanel";
 import { Chart, type ChartOption } from "../components/Chart";
 import { IconAlert, IconCheck, IconInfo, SportIcon } from "../components/Icons";
 import { TargetBand } from "../components/TargetBand";
+import { TechniquePanel } from "../components/TechniquePanel";
 import { ZONE_COLORS as ZC, ZoneBar } from "../components/ZoneBar";
 import { dateLong, duration, num, paceLabel, paceMinPerKm, smooth, time } from "../format";
 
@@ -171,6 +172,7 @@ export function ActivityDetail({ id, onBack }: { id: number; onBack: () => void 
         </div>
       )}
 
+      {isRun && <TechniquePanel id={id} />}
       {isRun && <BriefingPanel id={id} />}
 
       {charts && (

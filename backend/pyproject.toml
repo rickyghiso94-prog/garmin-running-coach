@@ -38,3 +38,7 @@ extend-exclude = ["src/running_coach/db/migrations/versions"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+# Righe di tabelle Markdown: spezzarle le renderebbe illeggibili.
+"src/running_coach/briefing/weekly_technique.py" = ["E501"]

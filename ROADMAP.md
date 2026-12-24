@@ -34,6 +34,7 @@ Legenda: ✅ fatto · 🔄 in corso · ⏳ da fare · 🔵 dopo Milano
 - ✅ Backup cifrato (AES-256-GCM, chiave da passphrase con scrypt) in `OneDrive - Accenture\Backup\running-coach`, ultimi 7, verifica automatica; comandi `backup init|run|verify|restore`
 - ⏳ L'utente deve lanciare `backup init` nel proprio terminale e conservare la passphrase
 - ✅ Briefing v2: dettaglio di ogni lap (metri, tempo, passo, GAP, FC, dinamiche), dinamiche per km, tecnica a parità di passo contro lo storico; istruzioni del Project con sezione Tecnica obbligatoria; pulsante "Copia e apri Claude"
+- ✅ Analisi completa della tecnica: fasce Garmin, confronto con te allo stesso passo, deriva con la fatica (ultimo terzo vs prima metà a passo costante), osservazioni con impatto; pannello "Tecnica di corsa" nella pagina della corsa; briefing settimanale con tutti i dati di ogni corsa, lap delle sedute strutturate e andamento della tecnica
 - ❌ Modello AI locale: scartato dall'utente (2026-12-24). L'analisi resta nel Claude Project personale (gratis con l'abbonamento); un'analisi automatica nell'app richiederebbe l'API a pagamento
 
 ## Fase 2 · Recupero e Performance ✅ (2026-12-24)

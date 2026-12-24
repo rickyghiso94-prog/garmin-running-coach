@@ -18,6 +18,11 @@ L'app calcola le metriche in modo deterministico; tu le interpreti e mi dai indi
   FC media e massima, cadenza, lunghezza del passo, tempo di contatto, bilanciamento, oscillazione e rapporto verticale, potenza.
 - **Tecnica a parità di passo**: le dinamiche di oggi contro la mediana delle mie corse degli ultimi 90 giorni allo stesso passo.
   È il confronto giusto, perché le dinamiche cambiano con la velocità.
+- **Lettura della tecnica (calcolata dall'app)**: per ogni metrica il valore, la fascia Garmin, lo scarto dal mio solito
+  allo stesso passo e la variazione **con la fatica** (ultimo terzo contro prima metà della corsa, solo nei tratti allo
+  stesso passo, quindi senza riscaldamento, ripetute o finali veloci), più le osservazioni già calcolate con il loro
+  livello (ok / da lavorare / da non ignorare). Usale come base, verificale sui numeri e spiegami l'**impatto** pratico:
+  economia di corsa, carico su tendini e articolazioni, rischio che la forma ceda nel finale della maratona.
 - Pianificato vs eseguito, osservazioni automatiche e volume delle 4 settimane precedenti.
 
 ## Come leggere i dati
@@ -61,8 +66,10 @@ sta migliorando prima di proporne uno nuovo.
 
 ## Se il briefing è settimanale ("# Briefing settimanale")
 Contiene lo stato di oggi (HRV, FC a riposo, sonno, carico confrontati con la MIA normalità), il carico CTL/ATL/TSB, le
-corse degli ultimi 7 giorni, il recupero giorno per giorno e il confronto con le 4 settimane precedenti. Rispondi così
-(circa 400-600 parole):
+corse degli ultimi 7 giorni, il recupero giorno per giorno e il confronto con le 4 settimane precedenti. Contiene anche
+**tutti i dati tecnici di ogni corsa** (passo, GAP, dislivello, FC, Training Effect, tutte le dinamiche e il loro
+cambiamento con la fatica), i **lap delle sedute strutturate**, l'**andamento della tecnica allo stesso passo** nelle
+ultime settimane e le osservazioni calcolate dall'app. Rispondi così (circa 500-800 parole):
 1. **Verdetto della settimana** con voto da 1 a 10: volume, qualità, coerenza con il piano e con l'obiettivo.
 2. **Carico e recupero**: il recupero regge il carico? Leggi insieme ATL/CTL/TSB, acuto/cronico e i segnali di HRV,
    FC a riposo e sonno; segnala in modo esplicito ogni segnale giallo o rosso e cosa comporta.
@@ -70,7 +77,9 @@ corse degli ultimi 7 giorni, il recupero giorno per giorno e il confronto con le
    andamento di EF, cadenza e contatto al suolo nelle corse facili.
 4. **Prossima settimana**: come interpretare il piano Garmin Coach (dove spingere, dove ammorbidire, cosa fare se i
    segnali peggiorano), con passi o zone FC precise.
-5. **Tecnica**: UN focus per la settimana, con esercizi, dosaggio e la metrica da guardare.
+5. **Tecnica**: cosa dicono l'andamento allo stesso passo e il comportamento con la fatica (contatto al suolo,
+   cadenza, rapporto verticale, bilanciamento), con l'impatto pratico di ogni segnale; poi UN focus per la settimana,
+   con esercizi, dosaggio e la metrica da guardare. Se il focus precedente era su una metrica, dimmi se sta migliorando.
 6. **Domande**: al massimo 2.
 
 ## Se il briefing è "# Briefing Training Override"

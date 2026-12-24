@@ -378,3 +378,19 @@ ul.plain { margin: 0 0 0.6rem; padding-left: 1.1rem; line-height: 1.7; }
   .demo-banner { font-size: 0.72rem; }
 }
 .login-card .btn { justify-content: center; }
+
+/* Tecnica di corsa */
+.tech-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0.6rem; margin: 0.8rem 0; }
+.tech-card { background: var(--panel-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem 0.85rem;
+  display: flex; flex-direction: column; gap: 0.45rem; }
+.tech-card header { display: flex; flex-direction: column; gap: 0.15rem; }
+.tech-card header strong { font-size: 1.35rem; color: #fff; }
+.tech-card header small { font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.tech-rows { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.8rem; color: var(--text-2); }
+.tech-rows > div { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.tech-card .link-btn { padding: 0.2rem 0; color: var(--mid); }
+.tech-why p { margin: 0.3rem 0 0; line-height: 1.45; color: var(--text-2); }
+.badge.bad { background: rgba(244, 63, 94, 0.13); color: #f43f5e; }
+.insight.watch .insight-icon { background: rgba(251, 191, 36, 0.13); color: var(--warn); }
+.insight.attention .insight-icon { background: rgba(244, 63, 94, 0.13); color: #f43f5e; }
+.tech-findings { margin-bottom: 0; }

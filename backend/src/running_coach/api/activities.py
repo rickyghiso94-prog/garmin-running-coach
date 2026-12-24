@@ -1,4 +1,4 @@
-﻿"""Endpoint delle attività: elenco e dettaglio della corsa."""
+"""Endpoint delle attività: elenco e dettaglio della corsa."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from running_coach.analytics.gap import grade_adjusted_speed, grade_from_altitud
 from running_coach.analytics.splits import km_splits
 from running_coach.api.deps import get_session
 from running_coach.briefing.run import build_run_briefing, training_context
-from running_coach.briefing.technique import lap_rows, technique_baseline
+from running_coach.briefing.technique import lap_rows, run_technique, technique_baseline
 from running_coach.db.models import Activity, DerivedActivity, SyncState
 from running_coach.ingest.streams_store import load_stream
 from running_coach.insights.labels import EASY_TE_LABELS, SPORT_LABELS, feel_label, pace, rpe_from_raw, te_label
@@ -239,6 +239,7 @@ def activity_briefing(activity_id: int, session: SessionDep) -> dict[str, Any]:
         raise HTTPException(400, "Il briefing è disponibile solo per le corse")
     detail, (_payload, st) = _build_detail(session, a)
     laps = lap_rows(a, st)
+    baseline = technique_baseline(session, a, st, laps)
     text = build_run_briefing(
         detail,
         km_splits(st) if st is not None else [],
@@ -246,6 +247,24 @@ def activity_briefing(activity_id: int, session: SessionDep) -> dict[str, Any]:
         settings_store.get(session, "goal_race"),
         date.today(),
         laps=laps,
-        technique=technique_baseline(session, a, st, laps),
+        technique=baseline,
+        reading=run_technique(st, baseline, whole_run_dynamics(a)),
     )
     return {"markdown": text, "demo": bool(settings_store.get(session, "demo"))}
+
+
+def whole_run_dynamics(a: Activity) -> dict[str, Any]:
+    return {"cadence_spm": a.avg_cadence_spm, "step_cm": a.avg_stride_cm, "gct_ms": a.avg_gct_ms,
+            "gct_balance_pct": a.avg_gct_balance_pct, "vo_cm": a.avg_vertical_oscillation_cm,
+            "vr_pct": a.avg_vertical_ratio_pct, "power_w": a.avg_power_w}
+
+
+@router.get("/activities/{activity_id}/technique")
+def activity_technique(activity_id: int, session: SessionDep) -> dict[str, Any]:
+    """Lettura della tecnica: a parte dal dettaglio perché confronta con le corse precedenti (più lenta)."""
+    a = _get(session, activity_id)
+    if a.sport_group != "running":
+        raise HTTPException(400, "La lettura della tecnica è disponibile solo per le corse")
+    _payload, st = _stream_payload(a)
+    laps = lap_rows(a, st)
+    return {"technique": run_technique(st, technique_baseline(session, a, st, laps), whole_run_dynamics(a))}

@@ -1,4 +1,4 @@
-﻿"""Briefing di una singola corsa per il coach Claude.
+"""Briefing di una singola corsa per il coach Claude.
 
 Il testo è MINIMIZZATO: niente GPS, niente nome dell'attività (può contenere luoghi), niente ID,
 niente orario di partenza, niente credenziali. Solo le metriche che servono all'analisi,
@@ -70,6 +70,47 @@ def _v(value: Any, unit: str = "", digits: int = 0) -> str:
     return f"{text} {unit}".strip()
 
 
+LEVEL_TAG = {"ok": "ok", "watch": "da lavorare", "attention": "attenzione", "info": "da sapere"}
+
+
+def _signed(v: float | None, unit: str = "", digits: int = 1) -> str:
+    if v is None:
+        return NA
+    text = _v(round(v, digits), unit, digits)
+    return text if text.startswith("-") else "+" + text
+
+
+def technique_reading_lines(reading: dict[str, Any] | None, heading: str = "##") -> list[str]:
+    """Sezione "Lettura della tecnica": valori, fascia Garmin, confronto con lo storico, effetto della fatica."""
+    if not reading or not reading.get("metrics"):
+        return []
+    out = [f"{heading} Lettura della tecnica (calcolata dall'app)"]
+    ref = reading.get("reference")
+    out.append("_Valori al passo medio della corsa"
+               + (f" ({ref['pace']}), confrontati con la mediana di {ref['runs']} corse precedenti allo stesso passo"
+                  if ref else "") + ". \"Fatica\" = parte finale contro parte iniziale, solo nei tratti allo stesso "
+               "passo. Le fasce Garmin sono percentili di popolazione e dipendono dal passo: orientano soltanto._")
+    out.append("| metrica | valore | fascia Garmin | vs tuo solito | con la fatica |")
+    out.append("|---|---:|---|---:|---:|")
+    for m in reading["metrics"]:
+        fat = m.get("fatigue_pct")
+        fat_txt = NA if fat is None else (_signed(fat, "punti") if m["key"] == "gct_balance_pct" else _signed(fat, "%"))
+        out.append(f"| {m['name']} ({m['unit']}) | {_v(m['value'], '', 1)} | "
+                   f"{m['band']['label'] if m.get('band') else '—'} | {_signed(m.get('vs_baseline_pct'), '%')} | "
+                   f"{fat_txt} |")
+    d = reading.get("drift")
+    if d:
+        hr = f", FC {_signed(d['hr_change'], 'bpm', 0)}" if d.get("hr_change") is not None else ""
+        out.append(f"\nTratti confrontati per la fatica: inizio {_speed_pace(d['early']['speed_ms'])}, "
+                   f"fine {_speed_pace(d['late']['speed_ms'])} (passo corretto per la pendenza){hr}.")
+    if reading.get("findings"):
+        out.append("\nOsservazioni:")
+        for f in reading["findings"]:
+            out.append(f"- [{LEVEL_TAG.get(f['level'], f['level'])}] {f['text']}")
+    out.append("")
+    return out
+
+
 def training_context(session: Session, a: Activity) -> dict[str, Any]:
     """Volume delle 4 settimane PRIMA della corsa, a finestre di 7 giorni (la più recente per prima)."""
     start = a.start_time_local - timedelta(days=CONTEXT_DAYS)
@@ -100,6 +141,7 @@ def build_run_briefing(
     today: date,
     laps: list[dict[str, Any]] | None = None,
     technique: list[dict[str, Any]] | None = None,
+    reading: dict[str, Any] | None = None,
 ) -> str:
     sm, fb, der, zones = detail["summary"], detail["feedback"], detail["derived"], detail["zones"]
     run_day = datetime.fromisoformat(detail["date"]).date()
@@ -214,6 +256,8 @@ def build_run_briefing(
                     diff = "+" + diff
                 lines.append(f"| {name} | {_v(today_v, unit, 1)} | {_v(base_v, unit, 1)} | {diff} |")
         lines.append("")
+
+    lines.extend(technique_reading_lines(reading))
 
     # Piano vs eseguito
     planned = detail.get("planned")
