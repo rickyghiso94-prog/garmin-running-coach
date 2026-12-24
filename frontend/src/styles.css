@@ -245,3 +245,15 @@ tbody tr:last-child td { border-bottom: 0; }
 .howto { margin: 0 0 0.6rem; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.88rem;
   line-height: 1.5; color: var(--text-2); }
 @media (max-width: 760px) { .floors { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Sincronizza ora */
+.sync-btn { display: flex; align-items: center; gap: 0.65rem; width: 100%; text-align: left; background: var(--panel);
+  border: 1px solid var(--border); border-radius: 12px; padding: 0.6rem 0.75rem; color: var(--text-2); cursor: pointer; }
+.sync-btn:hover:not(:disabled) { border-color: var(--border-strong); color: #fff; }
+.sync-btn:disabled { cursor: default; }
+.sync-btn span { display: flex; flex-direction: column; }
+.sync-btn strong { font-size: 0.84rem; font-weight: 600; color: #fff; }
+.sync-btn em { font-style: normal; font-size: 0.72rem; color: var(--muted); }
+.sync-btn.spinning svg { animation: spin 1s linear infinite; color: #ff8a5c; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.sync-msg { padding: 0 0.6rem; }

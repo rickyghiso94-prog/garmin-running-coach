@@ -1,7 +1,7 @@
 ﻿import { useEffect, useState, type ReactNode } from "react";
-import { api, type Status } from "./api";
+import { api, type Status, type SyncState } from "./api";
 import {
-  IconChart, IconChat, IconDashboard, IconFlag, IconGear, IconHeart, IconList, IconRun, IconSwap,
+  IconChart, IconChat, IconDashboard, IconRefresh, IconFlag, IconGear, IconHeart, IconList, IconRun, IconSwap,
 } from "./components/Icons";
 import { Activities } from "./pages/Activities";
 import { ActivityDetail } from "./pages/ActivityDetail";
@@ -58,9 +58,32 @@ export default function App() {
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
+  const [refresh, setRefresh] = useState(0);
+  const [sync, setSync] = useState<SyncState | null>(null);
+
   useEffect(() => {
-    api.status().then(setStatus).catch(() => setStatusError(true));
+    api.status().then((s) => { setStatus(s); setStatusError(false); }).catch(() => setStatusError(true));
+  }, [refresh]);
+
+  useEffect(() => {
+    api.syncState().then(setSync).catch(() => undefined);
   }, []);
+
+  // Durante una sincronizzazione interroga lo stato ogni 1,5 s; alla fine ricarica i dati della pagina.
+  useEffect(() => {
+    if (!sync?.running) return;
+    const timer = setInterval(() => {
+      api.syncState().then((s) => {
+        setSync(s);
+        if (!s.running) setRefresh((n) => n + 1);
+      }).catch(() => undefined);
+    }, 1500);
+    return () => clearInterval(timer);
+  }, [sync?.running]);
+
+  const startSync = () => {
+    api.startSync().then(() => api.syncState()).then(setSync).catch(() => undefined);
+  };
 
   const go = (hash: string) => (window.location.hash = hash);
   const section = SECTIONS.find((s) => s.id === route.section) ?? SECTIONS[1];
@@ -101,18 +124,31 @@ export default function App() {
         ))}
         <div className="nav-foot">
           <GoalCard status={status} />
-          <div className="sync muted small">
-            {statusError ? "Backend non raggiungibile" : status?.last_sync
-              ? `Sync ${new Date(status.last_sync).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`
-              : "Mai sincronizzato"}
-          </div>
+          <button className={`sync-btn ${sync?.running ? "spinning" : ""}`} onClick={startSync} disabled={sync?.running}>
+            <IconRefresh />
+            <span>
+              <strong>{sync?.running ? "Sincronizzo…" : "Sincronizza ora"}</strong>
+              <em>
+                {statusError ? "Backend non raggiungibile" : status?.last_sync
+                  ? `ultima: ${new Date(status.last_sync).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`
+                  : "mai sincronizzato"}
+              </em>
+            </span>
+          </button>
+          {sync?.error && !sync.running && <div className="sync-msg error small">{sync.error}</div>}
+          {sync?.result && !sync.running && (
+            <div className="sync-msg muted small">
+              {sync.result.new > 0 ? `${sync.result.new} nuove attività` : "Nessuna attività nuova"}
+              {sync.result.errors > 0 ? ` · ${sync.result.errors} errori` : ""}
+            </div>
+          )}
         </div>
       </nav>
       <main className="content">
         {status?.demo && (
           <div className="demo-banner">DATI SINTETICI · modalità demo: nessuno di questi dati è reale</div>
         )}
-        {content}
+        <div key={refresh}>{content}</div>
       </main>
     </div>
   );

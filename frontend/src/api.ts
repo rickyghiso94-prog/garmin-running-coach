@@ -1,4 +1,4 @@
-// Tipi e chiamate verso il backend FastAPI.
+﻿// Tipi e chiamate verso il backend FastAPI.
 
 export interface ActivityItem {
   id: number;
@@ -98,6 +98,14 @@ export interface ActivityDetail extends ActivityItem {
   stream: StreamData | null;
 }
 
+export interface SyncState {
+  running: boolean;
+  started_at: string | null;
+  finished_at: string | null;
+  result: { seen: number; new: number; fit: number; errors: number } | null;
+  error: string | null;
+}
+
 export interface HrZonesState {
   garmin: number[] | null;
   custom: { floors: number[]; set_at: string } | null;
@@ -136,6 +144,11 @@ export const api = {
   activity: (id: number) => get<ActivityDetail>(`/api/activities/${id}`),
   briefing: (id: number) => get<{ markdown: string; demo: boolean }>(`/api/activities/${id}/briefing`),
   coachInstructions: () => get<{ markdown: string }>("/api/coach/instructions"),
+  syncState: () => get<SyncState>("/api/sync"),
+  startSync: async () => {
+    const r = await fetch("/api/sync", { method: "POST" });
+    if (!r.ok && r.status !== 409) throw new Error(`${r.status} ${r.statusText}`);
+  },
   hrZones: () => get<HrZonesState>("/api/settings/hr-zones"),
   setHrZones: (floors: number[] | null) => put<HrZonesState>("/api/settings/hr-zones", { floors }),
 };

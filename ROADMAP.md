@@ -30,7 +30,7 @@ Legenda: ✅ fatto · 🔄 in corso · ⏳ da fare · 🔵 dopo Milano
 - ✅ Briefing della corsa per Claude (minimizzato, parziali al km, contesto di 4 settimane) con pulsante "Copia"
 - ✅ Pagina Coach con le istruzioni del Claude Project personale
 - ✅ Stimatore delle zone FC in Impostazioni: FC max sostenuta 30", LTHR dalla migliore media di 20' a ritmo costante, zone Friel, zone personalizzate con ricalcolo
-- ⏳ Pulsante "Sincronizza ora"
+- ✅ Pulsante "Sincronizza ora" (sync in background, una alla volta; nel demo solo dati sintetici)
 - ⏳ Backup cifrato verso l'OneDrive personale
 - 🔵 Da decidere con l'utente: modello AI locale (Ollama) dentro l'app al posto del copia-incolla
 
