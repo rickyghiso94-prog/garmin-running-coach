@@ -79,6 +79,19 @@ def test_easy_run_too_hard() -> None:
     assert titles(ctx(te_label="TEMPO", zone_seconds=zones)) == []
 
 
+def test_easy_run_in_plan_target_is_only_info() -> None:
+    zones = {"Z1": 600, "Z2": 1800, "Z3": 1200, "n/d": 0}  # Z3+ = 1200/3600 = 33%
+    steps = [{"stepIndex": 0, "intensity": "INTERVAL", "durationType": "TIME", "durationValue": 3000,
+              "targetType": "SPEED", "targetValueLow": 2.9, "targetValueHigh": 3.1}]
+    in_target = compare_workout(steps, [lap(0, 3.0, dur=3000)])
+    found = run_insights(ctx(te_label="AEROBIC_BASE", zone_seconds=zones, comparisons=in_target))
+    easy = [i for i in found if i.topic == "intensita"]
+    assert [(i.level, i.title) for i in easy] == [("info", "Piano rispettato, ma molto tempo in Z3")]
+    too_fast = compare_workout(steps, [lap(0, 3.4, dur=3000)])
+    assert "Corsa facile non proprio facile" in titles(
+        ctx(te_label="AEROBIC_BASE", zone_seconds=zones, comparisons=too_fast))
+
+
 def test_efficiency_needs_baseline() -> None:
     assert titles(ctx(efficiency_factor=1.2, ef_reliability="alta", ef_history=[1.1] * 4)) == []
     assert titles(ctx(efficiency_factor=1.2, ef_reliability="alta", ef_history=[1.1] * 6)) == [

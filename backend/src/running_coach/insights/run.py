@@ -69,6 +69,16 @@ def _decoupling(ctx: RunContext) -> Insight | None:
                    "disidratazione o fatica accumulata.", rel, "decoupling")
 
 
+MAIN_INTENSITIES = {"INTERVAL", "ACTIVE"}
+
+
+def _followed_plan_target(ctx: RunContext) -> bool:
+    """True se tutti i tratti principali con target (passo o FC) sono stati corsi nel target del piano."""
+    main = [c for c in ctx.comparisons if c.intensity in MAIN_INTENSITIES and c.status != "no_target"
+            and c.status != "no_data"]
+    return bool(main) and all(c.status == "in_target" for c in main)
+
+
 def _easy_run_intensity(ctx: RunContext) -> Insight | None:
     if ctx.te_label not in EASY_TE_LABELS or not ctx.zone_seconds:
         return None
@@ -76,12 +86,20 @@ def _easy_run_intensity(ctx: RunContext) -> Insight | None:
     if total <= 0:
         return None
     hard = sum(ctx.zone_seconds.get(z, 0) for z in ("Z3", "Z4", "Z5")) / total
-    if hard > EASY_RUN_MAX_Z3PLUS:
-        return Insight("attention", "Corsa facile non proprio facile",
-                       f"Il {hard:.0%} del tempo è stato in Z3 o sopra in una corsa classificata come facile. "
-                       "Le corse facili servono a costruire la base senza aggiungere fatica: tenerle in Z1-Z2 "
-                       "lascia energie per le sedute di qualità.", "alta", "intensita")
-    return None
+    if hard <= EASY_RUN_MAX_Z3PLUS:
+        return None
+    if _followed_plan_target(ctx):
+        # Taratura 2026-12-26: sui dati reali l'avviso scattava quasi sempre su corse "Base" di Garmin Coach
+        # corse nel target di passo. Se il piano è stato rispettato non è un errore di esecuzione: il dubbio
+        # riguarda le zone FC (o il target del piano), non l'atleta.
+        return Insight("info", "Piano rispettato, ma molto tempo in Z3",
+                       f"Hai corso nel target di Garmin Coach, eppure il {hard:.0%} del tempo risulta in Z3 o sopra. "
+                       "Di solito vuol dire che le zone FC in uso sono più basse del tuo reale: controllale in "
+                       "Impostazioni con lo stimatore delle zone.", "media", "intensita")
+    return Insight("attention", "Corsa facile non proprio facile",
+                   f"Il {hard:.0%} del tempo è stato in Z3 o sopra in una corsa classificata come facile. "
+                   "Le corse facili servono a costruire la base senza aggiungere fatica: tenerle in Z1-Z2 "
+                   "lascia energie per le sedute di qualità.", "alta", "intensita")
 
 
 def _compliance(ctx: RunContext) -> list[Insight]:

@@ -24,7 +24,8 @@ Legenda: ✅ fatto · 🔄 in corso · ⏳ da fare · 🔵 dopo Milano
 - ✅ Elenco attività e pagina della corsa: ritmo/GAP, FC, potenza, dinamiche, zone, lap (2026-12-24)
 - ✅ Confronto tra pianificato (Garmin Coach) ed eseguito, lap per lap, con tolleranza del 2%
 - ✅ Insight deterministici: decoupling, corse facili troppo intense, EF rispetto alla baseline, RPE rispetto al carico, aderenza al piano
-- 🔎 Da rivedere con l'utente: "corsa facile troppo intensa" scatta su 40 corse (schema reale o taratura delle zone?)
+- ✅ Taratura "corsa facile troppo intensa" (2026-12-26): su 40 avvisi, 34 erano corse "Base" di Garmin Coach corse nel target di passo; quasi tutto il tempo extra è in Z3 (Z4+ circa 0). Se il piano è rispettato l'avviso diventa informativo e rimanda alle zone; resta "attenzione" solo per le corse fuori target o senza piano (circa 6)
+- 🔎 Da decidere con l'utente: le zone Garmin in uso mettono l'inizio della Z3 intorno all'80% della LTHR stimata (Friel: circa 90%). Con le zone proposte dallo stimatore gli sforamenti nelle corse facili passano da 36 a 0
 - ✅ Interfaccia ridisegnata: obiettivo con countdown, elenco per settimana con zone FC, target visivo (2026-12-24)
 - ✅ Modalità demo con dati sintetici (`demo --data-dir …`) e banner "DATI SINTETICI"
 - ✅ Briefing della corsa per Claude (minimizzato, parziali al km, contesto di 4 settimane) con pulsante "Copia"
@@ -32,7 +33,7 @@ Legenda: ✅ fatto · 🔄 in corso · ⏳ da fare · 🔵 dopo Milano
 - ✅ Stimatore delle zone FC in Impostazioni: FC max sostenuta 30", LTHR dalla migliore media di 20' a ritmo costante, zone Friel, zone personalizzate con ricalcolo
 - ✅ Pulsante "Sincronizza ora" (sync in background, una alla volta; nel demo solo dati sintetici)
 - ✅ Backup cifrato (AES-256-GCM, chiave da passphrase con scrypt) in `OneDrive - Accenture\Backup\running-coach`, ultimi 7, verifica automatica; comandi `backup init|run|verify|restore`
-- ⏳ L'utente deve lanciare `backup init` nel proprio terminale e conservare la passphrase
+- ✅ `backup init` fatto dall'utente; primo backup verificato (2026-12-26)
 - ✅ Briefing v2: dettaglio di ogni lap (metri, tempo, passo, GAP, FC, dinamiche), dinamiche per km, tecnica a parità di passo contro lo storico; istruzioni del Project con sezione Tecnica obbligatoria; pulsante "Copia e apri Claude"
 - ✅ Analisi completa della tecnica: fasce Garmin, confronto con te allo stesso passo, deriva con la fatica (ultimo terzo vs prima metà a passo costante), osservazioni con impatto; pannello "Tecnica di corsa" nella pagina della corsa; briefing settimanale con tutti i dati di ogni corsa, lap delle sedute strutturate e andamento della tecnica
 - ❌ Modello AI locale: scartato dall'utente (2026-12-24). L'analisi resta nel Claude Project personale (gratis con l'abbonamento); un'analisi automatica nell'app richiederebbe l'API a pagamento
