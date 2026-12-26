@@ -232,3 +232,49 @@ def analyze(today: dict[str, Any], baseline: dict[str, Any] | None, drift: dict[
         })
     return {"metrics": metrics, "drift": drift, "findings": findings(today, baseline, drift),
             "algo_version": ALGO_VERSION}
+
+
+# Fasce di ritmo per il trend delle dinamiche, come quota della velocità di gara (passo maratona obiettivo, GAP).
+PACE_BANDS: list[tuple[str, str, float, float]] = [
+    ("lento", "Lento (oltre il 12% più lento del passo gara)", 0.0, 0.88),
+    ("medio", "Medio (4-12% più lento del passo gara)", 0.88, 0.96),
+    ("gara", "Passo gara (±4%)", 0.96, 1.04),
+    ("veloce", "Veloce (soglia e ripetute)", 1.04, 9.0),
+]
+BAND_KEYS = ("cadence_spm", "gct_ms", "vr_pct")
+MIN_BAND_RUN_S = 3 * 60  # meno di 3' in una fascia: la corsa non conta per quella fascia
+
+
+def pace_band_dynamics(st: RunStream, race_speed_ms: float) -> dict[str, dict[str, Any]]:
+    """Per ogni fascia di ritmo (GAP rispetto al passo gara): secondi in movimento e dinamiche medie.
+
+    Le fasce con meno di MIN_BAND_RUN_S secondi sono escluse.
+    """
+    if race_speed_ms <= 0 or not any(st.extra.get(k) is not None for k in
+                                     ("cadence_spm", "gct_ms", "vertical_ratio_pct")):
+        return {}
+    w = sample_durations(st.t)
+    ratio = np.nan_to_num(gap_speed(st), nan=0.0) / race_speed_ms
+    moving = moving_mask(st.speed)
+    out: dict[str, dict[str, Any]] = {}
+    for key, _label, lo, hi in PACE_BANDS:
+        mask = moving & (ratio >= lo) & (ratio < hi)
+        seconds = float(w[mask].sum())
+        if seconds < MIN_BAND_RUN_S:
+            continue
+        dyn = dynamics(st, mask, w)
+        out[key] = {"seconds": seconds, **{k: dyn.get(k) for k in BAND_KEYS}}
+    return out
+
+
+def combine_band_runs(runs: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Media pesata sul tempo delle dinamiche di più corse nella stessa fascia (una settimana)."""
+    if not runs:
+        return None
+    total = sum(r["seconds"] for r in runs)
+    out: dict[str, Any] = {"minutes": round(total / 60), "runs": len(runs)}
+    for k in BAND_KEYS:
+        vals = [(r[k], r["seconds"]) for r in runs if r.get(k) is not None]
+        wsum = sum(s for _, s in vals)
+        out[k] = None if not wsum else round(sum(v * s for v, s in vals) / wsum, 1 if k == "vr_pct" else 0)
+    return out

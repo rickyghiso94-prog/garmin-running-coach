@@ -10,9 +10,12 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from running_coach import settings_store
 from running_coach.analytics import load as load_mod
 from running_coach.analytics import recovery
-from running_coach.db.models import Activity, DailyWellness, DerivedActivity
+from running_coach.analytics.technique import PACE_BANDS, combine_band_runs, pace_band_dynamics
+from running_coach.db.models import Activity, ActivityStream, DailyWellness, DerivedActivity
+from running_coach.ingest.streams_store import load_stream
 from running_coach.insights.labels import EASY_TE_LABELS
 
 
@@ -162,6 +165,48 @@ def _finish(b: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+BAND_MIN_RELIABLE = 15  # minuti in una fascia nella settimana: sotto, il dato è a bassa affidabilità
+
+
+def race_speed(session: Session) -> float | None:
+    goal = settings_store.get(session, "goal_race") or {}
+    km, sec = goal.get("distance_km"), goal.get("target_time_s")
+    return km * 1000 / sec if km and sec else None
+
+
+def band_dynamics_weekly(session: Session, today: date, weeks: int) -> dict[str, Any]:
+    """Dinamiche (cadenza, contatto al suolo, rapporto verticale) per settimana e per fascia di ritmo.
+
+    Fasce rispetto al passo gara obiettivo, su velocità corretta per la pendenza (GAP).
+    """
+    speed = race_speed(session)
+    first = _week_start(today) - timedelta(weeks=weeks - 1)
+    labels = [(first + timedelta(weeks=i)).isoformat() for i in range(weeks)]
+    per: dict[str, dict[str, list[dict[str, Any]]]] = {k: defaultdict(list) for k, *_ in PACE_BANDS}
+    if speed:
+        rows = session.execute(
+            select(Activity.start_time_local, ActivityStream.data)
+            .join(ActivityStream, ActivityStream.activity_id == Activity.id)
+            .where(Activity.sport_group == "running",
+                   Activity.start_time_local >= datetime.combine(first, datetime.min.time()))
+        ).all()
+        for start, data in rows:
+            week = _week_start(_date(start)).isoformat()
+            for key, vals in pace_band_dynamics(load_stream(data), speed).items():
+                per[key][week].append(vals)
+    bands = []
+    for key, label, *_ in PACE_BANDS:
+        points = []
+        for w in labels:
+            c = combine_band_runs(per[key].get(w, []))
+            if c:
+                c["reliability"] = "bassa" if c["minutes"] < BAND_MIN_RELIABLE else "media"
+            points.append({"week": w, **(c or {})})
+        bands.append({"key": key, "label": label, "points": points,
+                      "minutes": sum(p.get("minutes", 0) for p in points)})
+    return {"race_pace_s_km": round(1000 / speed) if speed else None, "bands": bands}
+
+
 def vo2max_series(session: Session) -> list[dict[str, Any]]:
     rows = session.execute(select(DailyWellness.day, DailyWellness.vo2max)
                            .where(DailyWellness.vo2max.is_not(None)).order_by(DailyWellness.day)).all()
@@ -176,6 +221,7 @@ def performance(session: Session, today: date, days: int = 180) -> dict[str, Any
         "weeks": weekly_stats(session, today, weeks=max(1, days // 7)),
         "last7": window_stats(session, today - timedelta(days=6), today),
         "prev7": window_stats(session, today - timedelta(days=13), today - timedelta(days=7)),
+        "dynamics_by_pace": band_dynamics_weekly(session, today, weeks=max(1, days // 7)),
         "vo2max": [v for v in vo2max_series(session) if v["day"] >= start.isoformat()],
         "history_days": (today - min(loads_by_day(session) or {today: 0})).days + 1,
         "notes": [
@@ -183,6 +229,9 @@ def performance(session: Session, today: date, days: int = 180) -> dict[str, Any
             "ATL 7 giorni (fatica), "
             "TSB = forma (positiva = fresco, molto negativa = affaticato).",
             "EF e dinamiche settimanali: mediana delle corse facili, per confronti omogenei.",
+            "Dinamiche per fascia di ritmo: media pesata sul tempo dei tratti di ogni fascia (passo corretto per "
+            f"la pendenza, rispetto al passo gara). Sotto {BAND_MIN_RELIABLE} minuti nella settimana il dato è "
+            "a bassa affidabilità.",
         ],
     }
 

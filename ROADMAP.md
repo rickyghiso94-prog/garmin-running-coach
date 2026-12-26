@@ -45,7 +45,7 @@ Legenda: ✅ fatto · 🔄 in corso · ⏳ da fare · 🔵 dopo Milano
 - ✅ Pagina Performance: CTL/ATL/TSB, volume settimanale, distribuzione d'intensità, EF e dinamiche delle corse facili, VO2 max
 - ✅ Dashboard (pagina iniziale): prontezza, ultimi 7 giorni contro i 7 precedenti, ultima corsa, km per settimana
 - ✅ Briefing settimanale per il Claude Project + sezione dedicata nelle istruzioni
-- ⏳ Trend delle dinamiche per fascia di ritmo (oggi: solo corse facili)
+- ✅ Trend delle dinamiche per fascia di ritmo (2026-12-26): cadenza, contatto al suolo e rapporto verticale per settimana in 4 fasce rispetto al passo gara (GAP); sotto 15 minuti nella settimana il punto è a bassa affidabilità
 
 ## Fase 3 · Verso Milano ✅ (2026-12-24)
 - ✅ Race Predictor: VDOT dalle migliori prestazioni dentro le corse, VO2 max Garmin come VDOT, Tanda (volume e passo, 8 settimane); intervallo, accordo tra metodi, confronto con 3:30, andamento su 12 settimane, avvisi su lungo e volume

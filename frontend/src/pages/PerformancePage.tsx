@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { api, type Performance } from "../api";
+import { api, type PaceBand, type Performance } from "../api";
 import { Chart, type ChartOption } from "../components/Chart";
 import { AXIS, COLORS, LEGEND, dayLabel } from "../components/chartStyle";
 
@@ -75,6 +75,48 @@ function efficiencyOption(p: Performance): ChartOption {
   };
 }
 
+function bandOption(b: PaceBand): ChartOption {
+  const pts = b.points;
+  // Settimane a bassa affidabilità: punto vuoto e sbiadito.
+  const val = (v: number | null | undefined, low: boolean, color: string) =>
+    v == null ? null : { value: v, itemStyle: low ? { color: "transparent", borderColor: color, opacity: 0.6 } : { color } };
+  const series = (name: string, key: "cadence_spm" | "gct_ms" | "vr_pct", axis: number, color: string) => ({
+    name, type: "line", yAxisIndex: axis, color, connectNulls: true, symbolSize: 6,
+    data: pts.map((p) => val(p[key], p.reliability === "bassa", color)),
+  });
+  return {
+    tooltip: {
+      trigger: "axis",
+      formatter: (items: unknown) => {
+        const arr = items as { dataIndex: number; seriesName: string; value: number | null; marker: string }[];
+        if (!arr.length) return "";
+        const p = pts[arr[0].dataIndex];
+        const head = `${dayLabel(p.week)}${p.minutes ? ` · ${p.minutes}' in ${p.runs} corse` : " · nessun tratto"}`;
+        const warn = p.reliability === "bassa" ? "<br/><i>bassa affidabilità: pochi minuti</i>" : "";
+        return [head, ...arr.filter((i) => i.value != null).map((i) => `${i.marker}${i.seriesName}: ${String(i.value).replace(".", ",")}`)].join("<br/>") + warn;
+      },
+    },
+    legend: { ...LEGEND, data: ["Cadenza", "Contatto al suolo", "Rapporto verticale"] },
+    grid: { left: 50, right: 96, top: 36, bottom: 28 },
+    xAxis: { type: "category", data: pts.map((p) => dayLabel(p.week)), ...AXIS },
+    yAxis: [
+      { type: "value", name: "passi/min", scale: true, ...AXIS, axisLabel: { color: COLORS.violet } },
+      { type: "value", name: "ms", scale: true, ...AXIS, splitLine: { show: false }, axisLabel: { color: COLORS.yellow } },
+      { type: "value", name: "%", scale: true, offset: 46, position: "right", ...AXIS, splitLine: { show: false },
+        axisLabel: { color: COLORS.blue } },
+    ],
+    series: [
+      series("Cadenza", "cadence_spm", 0, COLORS.violet),
+      series("Contatto al suolo", "gct_ms", 1, COLORS.yellow),
+      series("Rapporto verticale", "vr_pct", 2, COLORS.blue),
+    ],
+  };
+}
+
+function paceLabel(s: number): string {
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}/km`;
+}
+
 function vo2Option(p: Performance): ChartOption {
   return {
     tooltip: { trigger: "axis" },
@@ -89,6 +131,7 @@ export function PerformancePage() {
   const [days, setDays] = useState(180);
   const [p, setP] = useState<Performance | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [bandKey, setBandKey] = useState("gara");
 
   useEffect(() => {
     api.performance(days).then(setP).catch((e) => setError(String(e)));
@@ -98,6 +141,8 @@ export function PerformancePage() {
     load: loadOption(p), weeks: weeksOption(p), intensity: intensityOption(p), eff: efficiencyOption(p), vo2: vo2Option(p),
   }), [p]);
   const last = p?.load[p.load.length - 1];
+  const band = p?.dynamics_by_pace.bands.find((b) => b.key === bandKey);
+  const bandChart = useMemo(() => band && bandOption(band), [band]);
 
   return (
     <section>
@@ -143,6 +188,24 @@ export function PerformancePage() {
               <Chart option={charts.eff} height={220} />
             </div>
             {p!.vo2max.length > 0 && <div className="panel"><h2>VO2 max stimato da Garmin</h2><Chart option={charts.vo2} height={244} /></div>}
+          </div>
+          <div className="panel">
+            <h2>Tecnica per fascia di ritmo</h2>
+            <p className="muted small">
+              {p!.notes[2]}
+              {p!.dynamics_by_pace.race_pace_s_km && ` Passo gara: ${paceLabel(p!.dynamics_by_pace.race_pace_s_km)}.`}
+              {" "}Punti vuoti = bassa affidabilità. A parità di fascia: cadenza che sale, contatto e rapporto verticale che scendono = tecnica più economica.
+            </p>
+            <div className="chips">
+              {p!.dynamics_by_pace.bands.map((b) => (
+                <button key={b.key} className={b.key === bandKey ? "chip on" : "chip"} onClick={() => setBandKey(b.key)} title={b.label}>
+                  {b.label.split(" (")[0]} · {b.minutes}'
+                </button>
+              ))}
+            </div>
+            {band && band.minutes > 0 && bandChart
+              ? <Chart option={bandChart} height={240} />
+              : <p className="muted">Nessun tratto in questa fascia nel periodo.</p>}
           </div>
         </>
       )}

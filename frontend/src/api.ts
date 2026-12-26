@@ -126,8 +126,16 @@ export interface WeekStats {
   ef_easy: number | null; cadence_easy: number | null; gct_easy: number | null;
 }
 
+export interface BandPoint {
+  week: string; minutes?: number; runs?: number; cadence_spm?: number | null; gct_ms?: number | null; vr_pct?: number | null;
+  reliability?: "bassa" | "media";
+}
+
+export interface PaceBand { key: string; label: string; minutes: number; points: BandPoint[] }
+
 export interface Performance {
   load: LoadPoint[]; weeks: WeekStats[]; last7: WeekStats; prev7: WeekStats; vo2max: { day: string; vo2max: number }[]; history_days: number; notes: string[];
+  dynamics_by_pace: { race_pace_s_km: number | null; bands: PaceBand[] };
 }
 
 export interface SyncState {

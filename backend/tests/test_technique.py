@@ -61,3 +61,24 @@ def test_technique_api_and_briefings(client) -> None:
         assert "Lettura della tecnica" in client.get(f"/api/activities/{items[0]['id']}/briefing").json()["markdown"]
     weekly = client.get("/api/briefing/weekly").json()["markdown"]
     assert "## Tecnica e dati completi di ogni corsa" in weekly
+
+
+def test_pace_band_dynamics() -> None:
+    # Passo gara 4.0 m/s. 20' a 3.2 m/s (0.80 → lento), 10' a 4.0 (gara), 2' a 4.4 (veloce, sotto i 3' minimi)
+    seg = [(1200, 3.2, 175.0, 250.0), (600, 4.0, 182.0, 230.0), (120, 4.4, 188.0, 215.0)]
+    sp = np.concatenate([np.full(n, v) for n, v, _, _ in seg])
+    cad = np.concatenate([np.full(n, c) for n, _, c, _ in seg])
+    gct = np.concatenate([np.full(n, g) for n, _, _, g in seg])
+    t = np.arange(len(sp), dtype=float)
+    st = RunStream(t=t, distance=np.cumsum(sp), speed=sp, heart_rate=np.full(len(sp), 150.0),
+                   extra={"cadence_spm": cad, "gct_ms": gct, "vertical_ratio_pct": np.full(len(sp), 8.0)})
+    out = tech.pace_band_dynamics(st, 4.0)
+    assert set(out) == {"lento", "gara"}
+    assert out["lento"]["seconds"] == 1200 and out["lento"]["gct_ms"] == 250
+    assert out["gara"]["cadence_spm"] == 182 and out["gara"]["vr_pct"] == 8.0
+    # Due corse nella stessa fascia: media pesata sul tempo. (250·1200 + 230·600) / 1800 = 243.3 → 243
+    week = tech.combine_band_runs([out["lento"], {**out["gara"], "seconds": 600.0}])
+    assert week["minutes"] == 30 and week["runs"] == 2 and week["gct_ms"] == 243
+    assert tech.combine_band_runs([]) is None
+    no_dyn = RunStream(t=t, distance=np.cumsum(sp), speed=sp, heart_rate=np.full(len(sp), 150.0))
+    assert tech.pace_band_dynamics(no_dyn, 4.0) == {}

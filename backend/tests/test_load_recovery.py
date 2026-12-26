@@ -87,6 +87,10 @@ def test_recovery_and_performance_api(client, db, fake_provider) -> None:
     week = next(w for w in p["weeks"] if w["runs"] > 0)
     assert week["km"] > 0 and week["z_low_pct"] is not None
     assert p["vo2max"]
+    dyn = p["dynamics_by_pace"]
+    assert dyn["race_pace_s_km"] == round(12600 / 42.195)  # 3:30 in maratona = 299 s/km
+    assert [b["key"] for b in dyn["bands"]] == ["lento", "medio", "gara", "veloce"]
+    assert all(len(b["points"]) == len(p["weeks"]) for b in dyn["bands"])
 
 
 def test_weekly_briefing(client, db, fake_provider) -> None:
