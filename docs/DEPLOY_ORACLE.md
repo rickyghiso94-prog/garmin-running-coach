@@ -86,8 +86,59 @@ tailscale serve status            # mostra l'indirizzo https://NOME.TAILNET.ts.n
 ## 10. Manutenzione
 - Aggiornare: `cd ~/running-coach && git pull && docker compose up -d --build`
 - Registro della sync giornaliera: `tail -n 30 data/logs/daily.log` (solo conteggi, nessun valore di salute)
-- Backup: `ls data/backups`. Ogni tanto scaricane uno sul telefono o su un disco personale.
+- Backup: `ls data/backups`. Con la copia su Object Storage (passo 11) sono anche fuori dal server.
 - Chiudere SSH pubblico: quando `tailscale ssh ubuntu@NOME` funziona, togli la regola di ingresso della porta 22
   nella Security List della VCN.
 - Sul PC, quando il server funziona, puoi togliere la sync delle 9:
   `python -m running_coach schedule remove` (altrimenti restano due copie indipendenti).
+
+## 11. Copia dei backup su Object Storage (circa 15 minuti, da fare tu)
+Se Oracle recupera la VM, i backup che stanno solo sul server si perdono. Con questo passo il servizio copia ogni
+giorno il backup cifrato anche in un **bucket privato** di Object Storage (gratuito fino a 20 GB in tutto; un backup
+pesa circa 20-30 MB). L'app non usa credenziali dell'account: usa una **Pre-Authenticated Request (PAR)**, un URL che
+permette solo di **scrivere** file nel bucket, non di leggerli né di elencarli. I file sono già cifrati con la tua
+passphrase.
+
+**a. Bucket privato** — Console Oracle → Storage → Buckets → *Create Bucket*:
+- nome `running-coach-backup`, tier **Standard**, nella tua home region UE;
+- lascia la visibilità **Private** (è il valore predefinito).
+
+**b. Pulizia automatica dopo 60 giorni**
+1. Prima serve un permesso per il servizio di Object Storage. Identity & Security → Policies → *Create Policy*
+   nel compartment root, con questa regola (sostituisci la regione, per esempio `eu-milan-1` o `eu-frankfurt-1`):
+   ```
+   Allow service objectstorage-eu-milan-1 to manage object-family in tenancy
+   ```
+2. Nel bucket → *Lifecycle Policy Rules* → *Create Rule*: nome `cancella-dopo-60-giorni`, Lifecycle Action
+   **Delete**, **60** giorni, stato Enabled.
+
+**c. PAR di sola scrittura** — nel bucket → *Pre-Authenticated Requests* → *Create Pre-Authenticated Request*:
+- Pre-Authenticated Request Target: **Bucket**;
+- Access Type: **Permit object writes**;
+- Expiration: una data lontana (per esempio tra un anno). Segnati in calendario la scadenza.
+
+Oracle mostra l'URL **una volta sola**: copialo subito. Finisce con `/o/`. Trattalo come una password.
+
+**d. Salvala sul server** (non finisce nella cronologia della shell):
+```bash
+cd ~/running-coach
+read -rs -p "URL della PAR: " U && printf '%s' "$U" > secrets/backup_par_url && unset U; echo
+chmod 600 secrets/backup_par_url && sudo chown 1000:1000 secrets/backup_par_url
+git pull && docker compose up -d --build      # serve la versione dell'app con la copia esterna
+```
+
+**e. Verifica**
+```bash
+docker compose exec scheduler python -m running_coach backup run       # crea un backup adesso
+docker compose exec scheduler python -m running_coach backup offsite   # e lo copia nel bucket
+```
+Deve rispondere `Copiato su Object Storage: running-coach-….rcbak`, e il file deve comparire nella console in
+Bucket → Objects. Da quel momento la copia avviene da sola dopo il backup delle 9; nel registro trovi la riga
+`copia esterna: …` (mai l'URL).
+
+**Se smette di funzionare**: nel registro compare `copia esterna non riuscita (HTTP 404)` o `(HTTP 401)`. Di solito
+la PAR è scaduta: creane una nuova (punto c) e risalvala (punto d, senza `git pull`). La copia non blocca mai
+sync e backup.
+
+**Ripristino da Object Storage**: la PAR non permette di leggere. Scarica il file dalla console (Bucket → Objects
+→ ⋮ → Download), poi usa `backup restore` con la tua passphrase.

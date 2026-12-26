@@ -12,7 +12,7 @@ from pathlib import Path
 
 import keyring
 
-from running_coach import backup, config
+from running_coach import backup, config, offsite
 
 log = logging.getLogger("running_coach.daily")
 
@@ -114,8 +114,42 @@ def cmd_daily(_args: argparse.Namespace) -> int:
         log.info("backup: %s, %.1f MB, verificato, eliminati %d", res.path.name, res.size_bytes / 1e6, res.removed)
     except Exception as e:  # noqa: BLE001
         log.error("backup non riuscito: %s", type(e).__name__)
-        code = code or 1
+        return code or 1
+    _copy_offsite(res.path)
     return code
+
+
+def _copy_offsite(path: Path) -> bool:
+    """Copia il backup su Object Storage se la PAR è configurata. Mai bloccante; nel log mai l'URL."""
+    url = offsite.par_url()
+    if not url:
+        return False
+    try:
+        sent = offsite.upload(path, url)
+        log.info("copia esterna: %s, %.1f MB", path.name, sent / 1e6)
+        return True
+    except offsite.OffsiteError as e:
+        log.error("copia esterna non riuscita: %s", e)
+    except Exception as e:  # noqa: BLE001
+        log.error("copia esterna non riuscita: %s", type(e).__name__)
+    return False
+
+
+def cmd_backup_offsite(args: argparse.Namespace) -> int:
+    """Carica su Object Storage un backup (default: il più recente). Serve anche a verificare la PAR."""
+    if not offsite.par_url():
+        print(f"PAR non configurata: manca il file {offsite.SECRET_FILE} nella cartella dei segreti.")
+        return 1
+    path = Path(args.file) if args.file else backup.latest_backup(config.backup_dir())
+    if path is None:
+        print("Nessun backup da copiare: esegui prima  backup run")
+        return 1
+    _daily_logging()
+    if _copy_offsite(path):
+        print(f"Copiato su Object Storage: {path.name}")
+        return 0
+    print("Copia non riuscita: dettagli (senza URL) in logs/daily.log")
+    return 1
 
 
 def seconds_until(hhmm: str, now: datetime) -> float:
@@ -166,6 +200,10 @@ def register(sub: argparse._SubParsersAction) -> None:  # noqa: SLF001
     p.add_argument("file")
     p.add_argument("--to", required=True)
     p.set_defaults(func=cmd_backup_restore)
+
+    p = bsub.add_parser("offsite", help="Copia un backup su Object Storage (default: il più recente)")
+    p.add_argument("file", nargs="?")
+    p.set_defaults(func=cmd_backup_offsite)
 
     p = sub.add_parser("daily", help="Sync + backup (usato dall'attività pianificata)")
     p.set_defaults(func=cmd_daily)

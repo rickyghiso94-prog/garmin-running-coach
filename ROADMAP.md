@@ -58,6 +58,8 @@ Legenda: ✅ fatto · 🔄 in corso · ⏳ da fare · 🔵 dopo Milano
 - ✅ PWA installabile (manifest, icone, service worker che non mette in cache i dati), navigazione da telefono
 - ✅ Login a utente singolo (scrypt, cookie firmato, blocco dopo 5 errori), segreti da file sul server, Docker + pianificatore
 - ⏳ Attivazione del server: la fa l'utente seguendo la guida (account Oracle, VM, Tailscale)
-- ⏳ Copia periodica dei backup del server fuori dal server (per esempio Object Storage gratuito)
+- ✅ Copia dei backup su Object Storage con PAR di sola scrittura, dopo il backup giornaliero e con `backup offsite` (2026-12-26); guida al passo 11 di `docs/DEPLOY_ORACLE.md`
+- ⏳ Attivazione della copia esterna: la fa l'utente (bucket, regola di pulizia, PAR)
+
 ## Dopo Milano 🔵
 - Planner adattivo, Workout Builder con export FIT via USB, multisport avanzato, DFA-α1, meteo, LLM integrato (opzionale)

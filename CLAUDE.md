@@ -44,7 +44,7 @@ cd backend; .\.venv\Scripts\python.exe -m running_coach serve     # http://127.0
 cd backend; .\.venv\Scripts\python.exe -m running_coach --data-dir "$env:LOCALAPPDATA\garmin-running-coach-demo" serve --port 8766   # demo sintetica
 cd backend; .\.venv\Scripts\python.exe -m running_coach sync      # attività + benessere (HRV, sonno, FC riposo…)
 cd backend; .\.venv\Scripts\python.exe -m running_coach daily     # sync + backup cifrato (usato dall'attività pianificata delle 9:00)
-cd backend; .\.venv\Scripts\python.exe -m running_coach backup run|verify|restore   # backup init lo lancia SOLO l'utente
+cd backend; .\.venv\Scripts\python.exe -m running_coach backup run|verify|restore|offsite   # backup init lo lancia SOLO l'utente; offsite = copia su Object Storage (PAR in secrets/backup_par_url)
 cd backend; .\.venv\Scripts\python.exe -m running_coach schedule status
 # Server (fase 4): Docker, vedi docs/DEPLOY_ORACLE.md. Login con RUNNING_COACH_REQUIRE_LOGIN=1; password solo con `running_coach auth set-password` (la digita l'utente)
 
